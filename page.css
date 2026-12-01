@@ -19,11 +19,11 @@ body {
 
 header { display: flex; align-items: center; gap: 12px; margin: 0 4px 20px; }
 .home { display: inline-flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-weight: 600; }
+/* The app icon. The pages keep "HS" in the markup (tools/policy-pages.py writes it); it's hidden. */
 .mark {
-  width: 40px; height: 40px; border-radius: 10px;
-  background: var(--text); color: var(--card);
-  display: grid; place-items: center;
-  font-weight: 700; font-size: 15px; letter-spacing: -0.4px;
+  width: 36px; height: 36px; flex: none;
+  background: url(/img/icon-256.png) center / contain no-repeat;
+  color: transparent; font-size: 0;
 }
 
 main {
@@ -60,3 +60,11 @@ footer {
 }
 footer a { color: var(--muted); }
 footer .note { flex-basis: 100%; }
+
+/* Page-to-page fades, matching the home page (home.css). */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 0.2s ease both vt-out; }
+::view-transition-new(root) { animation: 0.45s cubic-bezier(0.16, 1, 0.3, 1) both vt-in; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; translate: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
