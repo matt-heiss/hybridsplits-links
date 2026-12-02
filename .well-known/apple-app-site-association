@@ -6,7 +6,8 @@
         "components": [
           { "/": "/u/*", "comment": "A profile" },
           { "/": "/r/*", "comment": "A shared race" },
-          { "/": "/e/*", "comment": "An event invite" }
+          { "/": "/e/*", "comment": "An event invite" },
+          { "/": "/c/*", "comment": "A club invite" }
         ]
       }
     ]

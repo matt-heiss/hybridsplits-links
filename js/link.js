@@ -8,13 +8,19 @@
     document.getElementById("generic").hidden = true;
     document.getElementById(id).hidden = false;
   }
-  if (kind === "e") {
-    var code = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (code.length < 4 || code.length > 16) return;
-    if (code.length === 8) code = code.slice(0, 4) + "-" + code.slice(4);
-    document.getElementById("event-code").textContent = code;
-    document.title = "Event invite · HybridSplits";
-    show("event");
+  // An invite code as the app shows it: 8 characters read as ABCD-EFGH.
+  function inviteCode(text) {
+    var code = text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length < 4 || code.length > 16) return null;
+    return code.length === 8 ? code.slice(0, 4) + "-" + code.slice(4) : code;
+  }
+  if (kind === "e" || kind === "c") {
+    var code = inviteCode(value);
+    if (!code) return;
+    var club = kind === "c";
+    document.getElementById(club ? "club-code" : "event-code").textContent = code;
+    document.title = (club ? "Club invite" : "Event invite") + " · HybridSplits";
+    show(club ? "club" : "event");
   } else if (kind === "u") {
     var handle = value.toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(handle)) return;

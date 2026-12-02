@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- GitHub Pages serves this for every path without a file: shared links (/u/, /r/, /e/) opened
+<!-- GitHub Pages serves this for every path without a file: shared links (/u/, /r/, /e/, /c/) opened
      without the app, and pages that don't exist. data-store works as in index.html. -->
 <html lang="en" data-store="live">
 <head>
@@ -63,6 +63,19 @@
         <p>Or open this link on an iPhone that has HybridSplits, and it opens the event directly.</p>
       </section>
 
+      <!-- Shown for /c/<code>: a club invite. -->
+      <section id="club" hidden>
+        <h1>You're invited to join a club</h1>
+        <p>Join it in the HybridSplits iPhone app with this code:</p>
+        <span class="code" id="club-code"></span>
+        <ol>
+          <li>Open <strong>HybridSplits</strong>.</li>
+          <li>Go to <strong>Community › Clubs</strong>.</li>
+          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
+        </ol>
+        <p>Or open this link on an iPhone that has HybridSplits, and it opens the club directly.</p>
+      </section>
+
       <!-- Shown for /u/<handle>: a profile. -->
       <section id="profile" hidden>
         <h1 id="profile-title">A HybridSplits profile</h1>
@@ -78,7 +91,7 @@
       <!-- Shown for anything else. -->
       <section id="generic">
         <h1>This page isn't here</h1>
-        <p>The link may be mistyped, or the page has moved. Links to profiles, races and events open in the HybridSplits app on iPhone.</p>
+        <p>The link may be mistyped, or the page has moved. Links to profiles, races, events and clubs open in the HybridSplits app on iPhone.</p>
         <p><a href="https://gloaton.com/">Go to the HybridSplits home page</a></p>
       </section>
 
