@@ -1,0 +1,9 @@
+# Cloudflare Pages headers for the static files (functions/ sets its own).
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Universal links: iOS reads this as JSON.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
