@@ -1,8 +1,9 @@
 <!doctype html>
 <!-- Served for every path without a file: pages that don't exist, and shared links (/u/, /r/, /e/,
-     /c/) opened without the app that functions/ can't draw a page for (a Connections-only race,
-     someone not on public leaderboards, a code that doesn't exist), or while the site is still on
-     GitHub Pages. data-store works as in index.html. -->
+     /c/, /g/) opened without the app that functions/ can't draw a page for (a Connections-only race,
+     someone not on public leaderboards, a code that doesn't exist, a gym nobody lists yet), /k/ (a
+     coach's code, which never has a drawn page), or while the site is still on GitHub Pages.
+     data-store works as in index.html. -->
 <html lang="en" data-store="live">
 <head>
   <meta charset="utf-8">
@@ -57,6 +58,31 @@
         <p>Or open this link on an iPhone that has HybridSplits, and it opens the club directly.</p>
       </section>
 
+      <!-- Shown for /k/<code>: a coach's code. -->
+      <section id="coach" hidden>
+        <h1>A coach invited you to train with them</h1>
+        <p>Start coaching with them in the HybridSplits iPhone app with this code:</p>
+        <span class="code" id="coach-code"></span>
+        <ol>
+          <li>Open <strong>HybridSplits</strong>.</li>
+          <li>Go to <strong>Community › Coaching</strong>.</li>
+          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
+        </ol>
+        <p>Or open this link on an iPhone that has HybridSplits to see the coach's card, and exactly what they'll see, before you start.</p>
+        <p>Coaching is for people 18 or older.</p>
+      </section>
+
+      <!-- Shown for /g/<id>: a gym's page. -->
+      <section id="gym" hidden>
+        <h1>A gym on HybridSplits</h1>
+        <p>Open this link on an iPhone that has HybridSplits to see the gym's page: who trains there, its clubs, events and leaderboard.</p>
+        <ol>
+          <li>Open <strong>HybridSplits</strong>.</li>
+          <li>Go to <strong>Community › Gyms</strong>.</li>
+          <li>Search for the gym by name.</li>
+        </ol>
+      </section>
+
       <!-- Shown for /u/<handle>: a profile. -->
       <section id="profile" hidden>
         <h1 id="profile-title">A HybridSplits profile</h1>
@@ -72,7 +98,7 @@
       <!-- Shown for anything else. -->
       <section id="generic">
         <h1>This page isn't here</h1>
-        <p>The link may be mistyped, or the page has moved. Links to profiles, races, events and clubs open in the HybridSplits app on iPhone.</p>
+        <p>The link may be mistyped, or the page has moved. Links to profiles, races, events, clubs, gyms and coaches open in the HybridSplits app on iPhone.</p>
         <p><a href="https://gloaton.com/">Go to the HybridSplits home page</a></p>
       </section>
 

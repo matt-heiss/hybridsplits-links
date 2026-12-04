@@ -1,5 +1,5 @@
 /* Shared-link pages: the fallback page (404.html) and the pages functions/ draws for races,
-   profiles, events and clubs. On top of home.css (colours, header, store badge). Race colours
+   profiles (with a coach's section), events, clubs and gyms. On top of home.css (colours, header, store badge). Race colours
    only mark a part of the race: green runs, cyan stations, orange Roxzone, yellow time. */
 
 .link-page { min-height: calc(100vh - 61px); min-height: calc(100dvh - 61px); display: grid; place-items: center; padding: 48px 20px; }
@@ -62,3 +62,24 @@
 .facts { list-style: none; padding: 0; margin: 0 0 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .facts .going { color: var(--run); }
 .about { color: var(--text) !important; overflow-wrap: anywhere; white-space: pre-line; }
+
+/* Gyms: where they are, and their name beside an Apple map once js/place.js finds it. */
+.avatar.pin { display: grid; place-items: center; color: var(--station); }
+.spot { margin: 0 0 14px; }
+.spot .place { margin-bottom: 8px !important; }
+.place-map { height: 180px; min-width: 200px; margin: 6px 0 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.maps-link { font-size: 15px; margin-bottom: 0 !important; }
+.maps-link a, .links a, .gym-line a { color: var(--station); }
+.links { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 4px 18px; overflow-wrap: anywhere; }
+.official { margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; }
+.official p:last-child { margin-bottom: 0; }
+
+/* A verified coach's section on their profile. */
+.coach { margin: 18px 0; padding: 18px 0 4px; border-top: 1px solid var(--line); }
+.eyebrow.verified { color: var(--run) !important; }
+.check { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--run); color: #000; font-size: 12px; letter-spacing: 0; vertical-align: 0.05em; }
+.headline { font-size: 20px; font-weight: 650; color: var(--time) !important; overflow-wrap: anywhere; }
+.tags { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.tags li { margin: 0; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; color: var(--station); }
+.gym-line { color: var(--text) !important; margin-bottom: 6px !important; }
+.badge-text { font-size: 14px; color: var(--faint) !important; }

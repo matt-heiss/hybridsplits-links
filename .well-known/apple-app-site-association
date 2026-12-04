@@ -7,7 +7,9 @@
           { "/": "/u/*", "comment": "A profile" },
           { "/": "/r/*", "comment": "A shared race" },
           { "/": "/e/*", "comment": "An event invite" },
-          { "/": "/c/*", "comment": "A club invite" }
+          { "/": "/c/*", "comment": "A club invite" },
+          { "/": "/g/*", "comment": "A gym's page" },
+          { "/": "/k/*", "comment": "A coach's code" }
         ]
       }
     ]

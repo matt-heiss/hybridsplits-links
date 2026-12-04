@@ -1,12 +1,20 @@
-// Pages for shared links opened without the app (roadmap D6). Cloudflare Pages runs these for
-// /r/, /u/, /e/ and /c/ (see _routes.json); everything else is the static site. Each asks the
+// Pages for shared links opened without the app (roadmap D6, and gyms in 2.0). Cloudflare Pages
+// runs these for /r/, /u/, /e/, /c/ and /g/ (see _routes.json); everything else is the static
+// site, including /k/ (a coach's code), which 404.html explains. Each asks the
 // link-preview Supabase Edge Function what the link may show, and draws the page (render.js).
 // When it shows nothing, or the function can't be reached, the request falls through to the
 // static site, which serves 404.html: the plain "Open in HybridSplits" page, as before.
 //
 // The function decides what each link may show (never a Connections-only race, someone not on
-// public leaderboards, an event's address or who's going). It returns no ids or storage paths:
-// images and photos come through /og/ and /photo/ here, so pages only load from this site.
+// public leaderboards unless they're a verified coach, an event's address, who's going or who
+// trains at a gym). It returns no ids or storage paths: images and photos come through /og/ and
+// /photo/ here, so pages only load from this site.
+//
+// A gym's name is Apple's (Map Data), which may only be shown beside an Apple map and isn't stored
+// anywhere: pages show the gym's metro, and js/place.js looks the name up with MapKit JS and shows
+// it beside an Apple map. That needs a MapKit JS token, set as the Pages variable MAPKIT_JS_TOKEN
+// (made in the Apple Developer account, restricted to this domain). Without one, pages say where the
+// gym is and link to it in Apple Maps.
 
 import { renderPage } from "./render.js";
 
@@ -22,6 +30,7 @@ export function cleanKey(kind, raw) {
   }
   if (kind === "r") return /^[A-Za-z0-9_-]{16,64}$/.test(value) ? value : null;
   if (kind === "u") return /^[a-z0-9_]{3,20}$/.test(value.toLowerCase()) ? value.toLowerCase() : null;
+  if (kind === "g") return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value.toLowerCase()) ? value.toLowerCase() : null;
   if (kind === "e" || kind === "c") {
     const code = value.toUpperCase().replace(/[ -]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
     return /^[0-9A-HJKMNP-TV-Z]{8}$/.test(code) ? code : null;
@@ -40,6 +49,12 @@ const securityHeaders = {
   "X-Robots-Tag": "noindex",
 };
 
+/** The MapKit JS token from the Pages variable, if it looks like one (a JWT). */
+export function mapkitToken(env) {
+  const token = String(env?.MAPKIT_JS_TOKEN ?? "").trim();
+  return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token) ? token : null;
+}
+
 /** The page for /<kind>/<key>, or the static fallback. */
 export async function linkPage(context, kind, raw) {
   const key = cleanKey(kind, raw);
@@ -53,7 +68,7 @@ export async function linkPage(context, kind, raw) {
   } catch {
     return context.next();
   }
-  const html = renderPage(view, key);
+  const html = renderPage(view, key, { mapkitToken: mapkitToken(context.env) });
   if (!html) return context.next();
   return new Response(html, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60", ...securityHeaders },
@@ -61,7 +76,7 @@ export async function linkPage(context, kind, raw) {
 }
 
 const images = {
-  og: { format: "png", extension: ".png", type: "image/png", kinds: ["r", "u", "e", "c"] },
+  og: { format: "png", extension: ".png", type: "image/png", kinds: ["r", "u", "e", "c", "g"] },
   photo: { format: "photo", extension: ".jpg", type: "image/jpeg", kinds: ["u", "c"] },
 };
 
