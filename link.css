@@ -1,0 +1,64 @@
+/* Shared-link pages: the fallback page (404.html) and the pages functions/ draws for races,
+   profiles, events and clubs. On top of home.css (colours, header, store badge). Race colours
+   only mark a part of the race: green runs, cyan stations, orange Roxzone, yellow time. */
+
+.link-page { min-height: calc(100vh - 61px); min-height: calc(100dvh - 61px); display: grid; place-items: center; padding: 48px 20px; }
+.link-card { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 36px 30px; }
+.link-card.wide { max-width: 560px; }
+.link-card section { padding: 0; }
+.link-card h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 750; margin: 0 0 10px; overflow-wrap: anywhere; }
+.link-card p { margin: 0 0 14px; color: var(--muted); }
+.link-card ol { margin: 0 0 14px; padding-left: 22px; color: var(--muted); }
+.link-card li { margin-bottom: 4px; }
+.link-card strong { color: var(--text); font-weight: 600; }
+.code {
+  display: block; margin: 20px 0; padding: 16px; border-radius: 14px; background: #000; border: 1px solid var(--line);
+  font: 600 28px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 3px; text-align: center; color: var(--time);
+}
+.get { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.get h2 { font-size: 17px; letter-spacing: 0; font-weight: 650; margin: 0 0 6px; }
+.get .store { margin-top: 16px; }
+.get .store-badge img { height: 48px; }
+.get .store-soon { padding: 11px 18px; font-size: 15px; }
+.small-links { margin-top: 22px; font-size: 14px; color: var(--faint); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.small-links a { color: var(--faint); }
+[hidden] { display: none !important; }
+
+/* Parts of the drawn pages. */
+.eyebrow { font-size: 13px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint) !important; margin-bottom: 10px !important; }
+.eyebrow.cancelled { color: var(--behind) !important; }
+.who { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.who a { color: var(--muted); text-decoration: none; }
+.who a:hover { text-decoration: underline; }
+.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--line); flex: none; }
+.avatar.big { width: 112px; height: 112px; margin-bottom: 18px; }
+.avatar.initials { display: grid; place-items: center; font-weight: 750; font-size: 40px; color: var(--text); }
+.finish { font: 800 64px/1 var(--display); letter-spacing: -0.02em; color: var(--time) !important; font-variant-numeric: tabular-nums; margin: 0 0 8px !important; }
+.date { font-size: 15px; }
+.early { color: var(--rox); }
+.caption { margin: 0 0 18px; padding: 12px 16px; border-left: 3px solid var(--line); color: var(--text); font-size: 16px; overflow-wrap: anywhere; white-space: pre-line; }
+.strip { display: flex; gap: 2px; height: 12px; margin: 18px 0 16px; }
+.strip span { border-radius: 3px; min-width: 2px; }
+.run { --tone: var(--run); }
+.station { --tone: var(--station); }
+.roxzone { --tone: var(--rox); }
+.strip span, .dot { background: var(--tone); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 0.1em; }
+.sections { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0 0 20px; }
+.sections dt { font-size: 14px; color: var(--muted); }
+.sections dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.splits { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; margin-bottom: 16px; }
+.splits th, .splits td { padding: 7px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400; }
+.splits thead th { border-top: 0; font-size: 13px; color: var(--faint); }
+.splits th:first-child { text-align: left; }
+.splits tbody th { color: var(--text); }
+.splits td:last-child { color: var(--muted); padding-left: 16px; }
+.splits .roxzone th { color: var(--muted); }
+.est { font-size: 12px; color: var(--faint); margin-right: 6px; }
+.credit { font-size: 14px; color: var(--faint) !important; }
+.handle { font-size: 18px; margin-bottom: 4px !important; }
+.place { color: var(--station) !important; }
+.when { font-size: 18px; font-weight: 650; color: var(--time) !important; }
+.facts { list-style: none; padding: 0; margin: 0 0 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.facts .going { color: var(--run); }
+.about { color: var(--text) !important; overflow-wrap: anywhere; white-space: pre-line; }
