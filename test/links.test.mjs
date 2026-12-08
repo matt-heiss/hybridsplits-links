@@ -2,7 +2,8 @@
 // The link-preview function is stubbed: these check what the pages do with its answers.
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { api, cleanKey, image, linkPage } from "../functions/_lib/links.js";
+import { readFileSync } from "node:fs";
+import { api, cleanKey, image, linkPage, mapkitToken } from "../functions/_lib/links.js";
 import { esc, renderPage } from "../functions/_lib/render.js";
 
 const race = {
@@ -36,7 +37,28 @@ function stub(respond) {
 afterEach(() => { globalThis.fetch = realFetch; });
 
 const fallback = new Response("static 404.html", { status: 404 });
-const context = (params = {}) => ({ request: new Request("https://go.hybridsplits.gloaton.com/x"), params, next: async () => fallback });
+const context = (params = {}, env = {}) => ({ request: new Request("https://go.hybridsplits.gloaton.com/x"), params, env, next: async () => fallback });
+
+// As the function's view.ts draws a gym and a verified coach (2.0).
+const gymId = "4b0e5c1e-58d4-4a8e-9c55-0d3b1c7f9e21";
+const gym = {
+  kind: "gym", title: "A gym in Chicago, IL", placeId: "I1A2B3C4D5E6F7", place: "Chicago, IL",
+  mapsURL: "https://maps.apple.com/place?place-id=I1A2B3C4D5E6F7", members: 42, membersText: "42 members", managed: true,
+  description: "Sleds <b>and</b> rowers.", website: { url: "https://westloop.example.com/", label: "westloop.example.com" },
+  instagram: { url: "https://www.instagram.com/westloopfit/", label: "@westloopfit" },
+  officialClub: { name: "West Loop Sleds", membersText: "9 members" },
+  pageTitle: "A gym in Chicago, IL", summary: "42 members on HybridSplits. Managed by the gym.",
+};
+const coach = {
+  ...views.profile, name: "Kim", handle: "coach_kim", hasPhoto: true, pageTitle: "Kim (@coach_kim), coach", summary: "Coach.",
+  coach: {
+    headline: "Race strategy <for> your first race", specialties: ["Race Strategy", "First Race"],
+    badge: { credential: "Level 2", checked: "4 Nov 2026",
+             text: "HybridSplits checked on 4 Nov 2026 that this coach holds Level 2. We don't check or supervise their coaching." },
+    gym: { placeId: "I1A2B3C4D5E6F7", place: "Chicago, IL", mapsURL: "https://maps.apple.com/place?place-id=I1A2B3C4D5E6F7", path: `/g/${gymId}` },
+  },
+};
+const token = "eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJURUFNIn0.c2lnbmF0dXJl";
 
 test("keys are read as the app reads them", () => {
   assert.equal(cleanKey("r", "linkTokenAnne000000000"), "linkTokenAnne000000000");
@@ -49,6 +71,10 @@ test("keys are read as the app reads them", () => {
   assert.equal(cleanKey("e", "ABCDU345"), null);
   assert.equal(cleanKey("e", "%E0%A4%A"), null);
   assert.equal(cleanKey("x", "anything"), null);
+  assert.equal(cleanKey("g", gymId.toUpperCase()), gymId);
+  assert.equal(cleanKey("g", "I1A2B3C4D5E6F7"), null);
+  assert.equal(cleanKey("g", gymId + "0"), null);
+  assert.equal(cleanKey("k", "ABCD2345"), null, "a coach's code has no drawn page");
 });
 
 test("a link with a page draws it, asking the function once", async () => {
@@ -135,4 +161,92 @@ test("images come through this site", async () => {
 
   stub(() => Response.json({ error: "not_found" }, { status: 404 }));
   assert.equal((await image(context({ kind: "u", file: "p_b.png" }), "og")).status, 404);
+});
+
+test("the app opens gym and coach links", () => {
+  const aasa = JSON.parse(readFileSync(new URL("../.well-known/apple-app-site-association", import.meta.url), "utf8"));
+  const paths = aasa.applinks.details[0].components.map((c) => c["/"]);
+  assert.deepEqual(paths, ["/u/*", "/r/*", "/e/*", "/c/*", "/g/*", "/k/*"]);
+  const routes = JSON.parse(readFileSync(new URL("../_routes.json", import.meta.url), "utf8"));
+  assert.ok(routes.include.includes("/g/*") && !routes.include.includes("/k/*"), "functions draw /g/; /k/ stays the static page");
+});
+
+test("a MapKit JS token is only used when it looks like one", () => {
+  assert.equal(mapkitToken({ MAPKIT_JS_TOKEN: ` ${token}\n` }), token);
+  assert.equal(mapkitToken({ MAPKIT_JS_TOKEN: "" }), null);
+  assert.equal(mapkitToken({}), null);
+  assert.equal(mapkitToken(undefined), null);
+  assert.equal(mapkitToken({ MAPKIT_JS_TOKEN: `${token}"><script>` }), null);
+});
+
+test("a gym page says where the gym is, and never names it itself", () => {
+  const html = renderPage(gym, gymId);
+  assert.ok(html.includes(`<h1 data-place-name>A gym in Chicago, IL</h1>`));
+  assert.ok(html.includes(`<title>A gym in Chicago, IL · HybridSplits</title>`));
+  assert.ok(html.includes(`content="https://go.hybridsplits.gloaton.com/og/g/${gymId}.png"`));
+  assert.ok(html.includes(`data-apple-place="I1A2B3C4D5E6F7"`));
+  assert.ok(html.includes(`<a href="https://maps.apple.com/place?place-id=I1A2B3C4D5E6F7">Open in Apple Maps</a>`));
+  assert.ok(html.includes(`<li>42 members</li><li>Managed by the gym</li>`));
+  assert.ok(html.includes("Sleds &lt;b&gt;and&lt;/b&gt; rowers.") && !html.includes("<b>and</b>"));
+  assert.ok(html.includes(`<a href="https://westloop.example.com/" rel="nofollow ugc noopener">westloop.example.com</a>`));
+  assert.ok(html.includes(`<a href="https://www.instagram.com/westloopfit/" rel="nofollow ugc noopener">@westloopfit</a>`));
+  assert.ok(html.includes(`<strong>West Loop Sleds</strong> · 9 members`));
+  assert.ok(html.includes("Community › Gyms"));
+  // Without a token: no MapKit, and the usual policy.
+  assert.ok(!html.includes("place.js") && !html.includes("apple-mapkit"));
+  assert.ok(html.includes(`script-src 'self';`));
+  const bare = renderPage({ ...gym, members: 0, managed: false, website: null, instagram: null, officialClub: null, description: null }, gymId);
+  assert.ok(!bare.includes(`class="facts"`) && !bare.includes(`class="links"`) && !bare.includes(`class="official"`));
+});
+
+test("with a token, a gym page loads MapKit JS to show the name beside an Apple map", () => {
+  const html = renderPage(gym, gymId, { mapkitToken: token });
+  assert.ok(html.includes(`<script src="/js/place.js" data-token="${token}" defer></script>`));
+  assert.ok(html.includes("script-src 'self' https://cdn.apple-mapkit.com 'wasm-unsafe-eval'"));
+  assert.ok(html.includes("connect-src 'self' https://*.apple-mapkit.com"));
+  assert.ok(html.includes(`<div class="place-map" hidden></div>`));
+  // Pages without a gym never load it, token or not.
+  for (const v of [views.race, views.profile, views.event, views.club]) {
+    const other = renderPage(v, "ABCD2345", { mapkitToken: token });
+    assert.ok(!other.includes("place.js") && !other.includes("apple-mapkit"), v.kind);
+  }
+});
+
+test("linkPage hands the site's token to the page", async () => {
+  stub(() => Response.json(gym));
+  const res = await linkPage(context({}, { MAPKIT_JS_TOKEN: token }), "g", gymId.toUpperCase());
+  assert.equal(res.status, 200);
+  assert.deepEqual(Object.fromEntries(new URL(calls[0].url).searchParams), { kind: "g", key: gymId, format: "json" });
+  assert.ok((await res.text()).includes(`data-token="${token}"`));
+  stub(() => assert.fail("a bad gym id shouldn't reach the function"));
+  assert.equal(await linkPage(context(), "g", "not-a-gym"), fallback);
+});
+
+test("a verified coach's profile has their section", () => {
+  const html = renderPage(coach, "coach_kim");
+  assert.ok(html.includes(`<p class="eyebrow verified"><span class="check" aria-hidden="true">✓</span>Verified Coach</p>`));
+  assert.ok(html.includes(`<p class="headline">Race strategy &lt;for&gt; your first race</p>`));
+  assert.ok(html.includes(`<ul class="tags"><li>Race Strategy</li><li>First Race</li></ul>`));
+  assert.ok(html.includes(`<p class="gym-line">Coaches at <a href="/g/${gymId}"><span data-place-name>a gym in Chicago, IL</span></a></p>`));
+  assert.ok(html.includes("We don&#39;t check or supervise their coaching."));
+  assert.ok(html.includes("ask to be coached"));
+  assert.ok(html.includes(`src="/photo/u/coach_kim.jpg"`));
+  // A gym without a page of its own isn't linked; no gym, no map.
+  const quiet = renderPage({ ...coach, coach: { ...coach.coach, gym: { ...coach.coach.gym, path: null, place: null } } }, "coach_kim");
+  assert.ok(quiet.includes(`Coaches at <span data-place-name>their gym</span>`) && !quiet.includes("/g/"));
+  const noGym = renderPage({ ...coach, coach: { ...coach.coach, gym: null, specialties: [] } }, "coach_kim", { mapkitToken: token });
+  assert.ok(!noGym.includes("data-apple-place") && !noGym.includes("place.js") && !noGym.includes(`class="tags"`));
+  // Anyone else's profile is as it was.
+  const plain = renderPage(views.profile, "anne_runs", { mapkitToken: token });
+  assert.ok(!plain.includes(`class="coach"`) && plain.includes("to see their races and bests"));
+});
+
+test("gym preview images come through this site; gyms have no photo", async () => {
+  stub(() => new Response(new Uint8Array([137, 80, 78, 71]), { headers: { "Content-Type": "image/png" } }));
+  const res = await image(context({ kind: "g", file: `${gymId}.png` }), "og");
+  assert.equal(res.status, 200);
+  assert.deepEqual(Object.fromEntries(new URL(calls[0].url).searchParams), { kind: "g", key: gymId, format: "png" });
+  stub(() => assert.fail("shouldn't ask"));
+  assert.equal((await image(context({ kind: "g", file: `${gymId}.jpg` }), "photo")).status, 404);
+  assert.equal((await image(context({ kind: "k", file: "ABCD2345.png" }), "og")).status, 404);
 });

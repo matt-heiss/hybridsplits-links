@@ -1,6 +1,10 @@
 // The HTML for a shared link's page, from what the link-preview function says it shows (its
 // view.ts in the hyrox_tracker repo). Pure functions, so `node --test` runs test/ against them.
 // Every value from the function is escaped; nothing here runs in the browser.
+//
+// Gyms are shown by where they are, never by name: the name is Apple's, and may only be shown
+// beside an Apple map. With a MapKit JS token, js/place.js looks each gym up by its Apple place ID
+// and shows its name with a small Apple map; the page allows MapKit's hosts only then.
 
 export const host = "https://go.hybridsplits.gloaton.com";
 const appStore = "https://apps.apple.com/app/id6840206697";
@@ -14,14 +18,20 @@ function initials(name) {
   return String(name).trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] ?? "").join("").toUpperCase();
 }
 
-function layout({ title, description, path, image, imageAlt, body, wide = false }) {
+// The page's Content Security Policy. MapKit JS (only on a page with a gym, and with a token) needs
+// its CDN, its WebAssembly, its tiles and services, and workers from blob: URLs.
+const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://toolbox.marketingtools.apple.com; object-src 'none'; base-uri 'self'; form-action 'none'";
+const mapkitCSP = "default-src 'self'; script-src 'self' https://cdn.apple-mapkit.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://toolbox.marketingtools.apple.com https://*.apple-mapkit.com; connect-src 'self' https://*.apple-mapkit.com; worker-src blob: https://*.apple-mapkit.com; child-src blob: https://*.apple-mapkit.com; frame-src https://*.apple-mapkit.com; object-src 'none'; base-uri 'self'; form-action 'none'";
+
+function layout({ title, description, path, image, imageAlt, body, wide = false, mapkitToken = null }) {
   const url = host + path;
+  const maps = !!mapkitToken && body.includes("data-apple-place=");
   return `<!doctype html>
 <html lang="en" data-store="live">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://toolbox.marketingtools.apple.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="${maps ? mapkitCSP : csp}">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#000000">
   <meta name="apple-itunes-app" content="app-id=6840206697, app-argument=${esc(url)}">
@@ -45,7 +55,7 @@ function layout({ title, description, path, image, imageAlt, body, wide = false 
   <link rel="stylesheet" href="/home.css">
   <link rel="stylesheet" href="/link.css">
   <script src="/js/site.js" defer></script>
-</head>
+${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></script>\n` : ""}</head>
 <body>
   <header class="nav">
     <div class="wrap">
@@ -128,16 +138,44 @@ ${rows}
   });
 }
 
-function profile(v, key) {
+// Where a gym is, and its name once js/place.js finds it beside an Apple map. `name` is the
+// element the name goes into; `where` what it says until then.
+function placeSpot(gym, { name, where, link = null }) {
+  const label = `<span data-place-name>${esc(where)}</span>`;
+  return `<div class="spot" data-apple-place="${esc(gym.placeId)}">
+          ${name.replace("%s", () => (link ? `<a href="${esc(link)}">${label}</a>` : label))}
+          <div class="place-map" hidden></div>
+          <p class="maps-link"><a href="${esc(gym.mapsURL)}">Open in Apple Maps</a></p>
+        </div>`;
+}
+
+function coachSection(c) {
+  const tags = c.specialties.length ? `        <ul class="tags">${c.specialties.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>\n` : "";
+  const gym = c.gym
+    ? `        ${placeSpot(c.gym, { name: `<p class="gym-line">Coaches at %s</p>`, where: c.gym.place ? `a gym in ${c.gym.place}` : "their gym", link: c.gym.path })}\n`
+    : "";
+  return `        <div class="coach">
+          <p class="eyebrow verified"><span class="check" aria-hidden="true">✓</span>Verified Coach</p>
+          <p class="headline">${esc(c.headline)}</p>
+${tags}${gym}          <p class="badge-text">${esc(c.badge.text)}</p>
+        </div>
+`;
+}
+
+function profile(v, key, options) {
+  const coach = v.coach ? coachSection(v.coach) : "";
+  const open = v.coach
+    ? "Open this link on an iPhone that has HybridSplits to see their coach profile and ask to be coached."
+    : "Open this link on an iPhone that has HybridSplits to see their races and bests, and to connect.";
   const body = `      <section>
         ${avatar(v.hasPhoto ? `/photo/u/${encodeURIComponent(v.handle)}.jpg` : null, v.name, true)}
         <h1>${esc(v.name)}</h1>
         <p class="handle">@${esc(v.handle)}</p>
-${v.place ? `        <p class="place">${esc(v.place)}</p>\n` : ""}        <p>Open this link on an iPhone that has HybridSplits to see their races and bests, and to connect.</p>
+${v.place ? `        <p class="place">${esc(v.place)}</p>\n` : ""}${coach}        <p>${open}</p>
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/u/${key}`, image: `/og/u/${key}.png`,
-    imageAlt: `${v.name} on HybridSplits`, body,
+    imageAlt: v.coach ? `${v.name}, a coach on HybridSplits` : `${v.name} on HybridSplits`, body, ...options,
   });
 }
 
@@ -173,13 +211,48 @@ ${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${
   });
 }
 
-/** The page for a link: `v` is the function's view, `key` the link's cleaned key. */
-export function renderPage(v, key) {
+const pinIcon = `<svg viewBox="-60 -80 120 150" width="52" height="64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 58C-12 40-46 4-46-20A46 46 0 1 1 46-20C46 4 12 40 0 58ZM-18-20a18 18 0 1 0 36 0a18 18 0 1 0-36 0Z"/></svg>`;
+
+function gym(v, key, options) {
+  const links = [
+    v.website ? `<li><a href="${esc(v.website.url)}" rel="nofollow ugc noopener">${esc(v.website.label)}</a></li>` : "",
+    v.instagram ? `<li><a href="${esc(v.instagram.url)}" rel="nofollow ugc noopener">${esc(v.instagram.label)}</a></li>` : "",
+  ].join("");
+  const facts = [v.members > 0 ? v.membersText : null, v.managed ? "Managed by the gym" : null]
+    .filter(Boolean).map((f) => `<li>${esc(f)}</li>`).join("");
+  const club = v.officialClub ? `        <div class="official">
+          <p class="eyebrow">Official club</p>
+          <p><strong>${esc(v.officialClub.name)}</strong> · ${esc(v.officialClub.membersText)}</p>
+          <p>Join it from the gym's page in the app.</p>
+        </div>
+` : "";
+  const body = `      <section>
+        <div class="avatar big pin" aria-hidden="true">${pinIcon}</div>
+        <p class="eyebrow">Gym</p>
+        <div class="spot" data-apple-place="${esc(v.placeId)}" data-place-title>
+          <h1 data-place-name>${esc(v.title)}</h1>
+${v.place ? `          <p class="place" data-place-where hidden>${esc(v.place)}</p>\n` : ""}${facts ? `          <ul class="facts">${facts}</ul>\n` : ""}          <div class="place-map" hidden></div>
+          <p class="maps-link"><a href="${esc(v.mapsURL)}">Open in Apple Maps</a></p>
+        </div>
+${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${links ? `        <ul class="links">${links}</ul>\n` : ""}${club}        <p>Open this link on an iPhone that has HybridSplits to see who trains here, its clubs, events and leaderboard, and to make it your home gym.</p>
+        <p>Or find it in the app: <strong>Community › Gyms</strong>, then search for it by name.</p>
+      </section>`;
+  return layout({
+    title: v.pageTitle, description: v.summary, path: `/g/${key}`, image: `/og/g/${key}.png`,
+    imageAlt: `${v.title}, on HybridSplits`, body, ...options,
+  });
+}
+
+/** The page for a link: `v` is the function's view, `key` the link's cleaned key. `mapkitToken`
+ * turns on gym names beside an Apple map (js/place.js). */
+export function renderPage(v, key, { mapkitToken = null } = {}) {
+  const options = { mapkitToken };
   switch (v?.kind) {
     case "race": return race(v, key);
-    case "profile": return profile(v, key);
+    case "profile": return profile(v, key, options);
     case "event": return event(v, key);
     case "club": return club(v, key);
+    case "gym": return gym(v, key, options);
     default: return null;
   }
 }

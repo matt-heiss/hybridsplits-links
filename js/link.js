@@ -14,13 +14,21 @@
     if (code.length < 4 || code.length > 16) return null;
     return code.length === 8 ? code.slice(0, 4) + "-" + code.slice(4) : code;
   }
-  if (kind === "e" || kind === "c") {
+  var codes = {
+    e: { id: "event", title: "Event invite" },
+    c: { id: "club", title: "Club invite" },
+    k: { id: "coach", title: "Coach's code" }
+  };
+  if (codes.hasOwnProperty(kind)) {
     var code = inviteCode(value);
     if (!code) return;
-    var club = kind === "c";
-    document.getElementById(club ? "club-code" : "event-code").textContent = code;
-    document.title = (club ? "Club invite" : "Event invite") + " · HybridSplits";
-    show(club ? "club" : "event");
+    document.getElementById(codes[kind].id + "-code").textContent = code;
+    document.title = codes[kind].title + " · HybridSplits";
+    show(codes[kind].id);
+  } else if (kind === "g") {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return;
+    document.title = "A gym · HybridSplits";
+    show("gym");
   } else if (kind === "u") {
     var handle = value.toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(handle)) return;
