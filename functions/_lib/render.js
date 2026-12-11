@@ -51,7 +51,7 @@ function layout({ title, description, path, image, imageAlt, body, wide = false,
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="${maps ? mapkitCSP : csp}">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#070b18">
   <meta name="apple-itunes-app" content="app-id=6840206697, app-argument=${esc(host + path)}">
   <title>${esc(title)} · Gloaton</title>
   <meta name="description" content="${esc(description)}">
