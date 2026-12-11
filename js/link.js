@@ -23,21 +23,21 @@
     var code = inviteCode(value);
     if (!code) return;
     document.getElementById(codes[kind].id + "-code").textContent = code;
-    document.title = codes[kind].title + " · HybridSplits";
+    document.title = codes[kind].title + " · Gloaton";
     show(codes[kind].id);
   } else if (kind === "g") {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return;
-    document.title = "A gym · HybridSplits";
+    document.title = "A gym · Gloaton";
     show("gym");
   } else if (kind === "u") {
     var handle = value.toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(handle)) return;
-    document.getElementById("profile-title").textContent = "@" + handle + " on HybridSplits";
-    document.title = "@" + handle + " · HybridSplits";
+    document.getElementById("profile-title").textContent = "@" + handle + " on Gloaton";
+    document.title = "@" + handle + " · Gloaton";
     show("profile");
   } else if (kind === "r") {
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(value)) return;
-    document.title = "Shared race · HybridSplits";
+    document.title = "Shared race · Gloaton";
     show("race");
   }
 })();

@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { readFileSync } from "node:fs";
 import { api, cleanKey, image, linkPage, mapkitToken } from "../functions/_lib/links.js";
-import { esc, renderPage } from "../functions/_lib/render.js";
+import { esc, host, hosts, renderPage, siteFor } from "../functions/_lib/render.js";
 
 const race = {
   kind: "race", title: "Singles · Open Women", name: "Anne <b>", handle: "anne_runs", hasPhoto: true, date: "Nov 21, 2026",
-  finish: "1:24:00", endedEarly: false, caption: "Felt <strong> on the sleds", credit: "Splits in HybridSplits",
+  finish: "1:24:00", endedEarly: false, caption: "Felt <strong> on the sleds", credit: "Splits in Gloaton",
   sections: [{ category: "run", label: "Runs", time: "41:52" }, { category: "station", label: "Stations", time: "36:22" }],
   splits: [
     { name: "Run 1", category: "run", time: "5:00", elapsed: "5:00", seconds: 300, estimated: false },
@@ -18,7 +18,7 @@ const race = {
 };
 const views = {
   race,
-  profile: { kind: "profile", name: "Anne", handle: "anne_runs", place: "Chicago, IL", hasPhoto: false, pageTitle: "Anne (@anne_runs)", summary: "Anne is on HybridSplits." },
+  profile: { kind: "profile", name: "Anne", handle: "anne_runs", place: "Chicago, IL", hasPhoto: false, pageTitle: "Anne (@anne_runs)", summary: "Anne is on Gloaton." },
   event: { kind: "event", title: "Long Run", when: "Sat, Dec 5, 2026 · 9:00 AM CST", day: "Sat, Dec 5, 2026", time: "9:00 AM CST", place: "Chicago, IL",
            host: "Anne", going: 3, goingText: "3 going", cancelled: false, code: "ABCD-2345", pageTitle: "Long Run", summary: "Join it." },
   club: { kind: "club", name: "South Loop Runners", place: "Chicago, IL", members: 2, membersText: "2 members", description: "Saturday miles.",
@@ -37,7 +37,8 @@ function stub(respond) {
 afterEach(() => { globalThis.fetch = realFetch; });
 
 const fallback = new Response("static 404.html", { status: 404 });
-const context = (params = {}, env = {}) => ({ request: new Request("https://go.hybridsplits.gloaton.com/x"), params, env, next: async () => fallback });
+const context = (params = {}, env = {}, origin = "https://go.hybridsplits.gloaton.com") =>
+  ({ request: new Request(`${origin}/x`), params, env, next: async () => fallback });
 
 // As the function's view.ts draws a gym and a verified coach (2.0).
 const gymId = "4b0e5c1e-58d4-4a8e-9c55-0d3b1c7f9e21";
@@ -47,14 +48,14 @@ const gym = {
   description: "Sleds <b>and</b> rowers.", website: { url: "https://westloop.example.com/", label: "westloop.example.com" },
   instagram: { url: "https://www.instagram.com/westloopfit/", label: "@westloopfit" },
   officialClub: { name: "West Loop Sleds", membersText: "9 members" },
-  pageTitle: "A gym in Chicago, IL", summary: "42 members on HybridSplits. Managed by the gym.",
+  pageTitle: "A gym in Chicago, IL", summary: "42 members on Gloaton. Managed by the gym.",
 };
 const coach = {
   ...views.profile, name: "Kim", handle: "coach_kim", hasPhoto: true, pageTitle: "Kim (@coach_kim), coach", summary: "Coach.",
   coach: {
     headline: "Race strategy <for> your first race", specialties: ["Race Strategy", "First Race"],
     badge: { credential: "Level 2", checked: "4 Nov 2026",
-             text: "HybridSplits checked on 4 Nov 2026 that this coach holds Level 2. We don't check or supervise their coaching." },
+             text: "Gloaton checked on 4 Nov 2026 that this coach holds Level 2. We don't check or supervise their coaching." },
     gym: { placeId: "I1A2B3C4D5E6F7", place: "Chicago, IL", mapsURL: "https://maps.apple.com/place?place-id=I1A2B3C4D5E6F7", path: `/g/${gymId}` },
   },
 };
@@ -182,7 +183,7 @@ test("a MapKit JS token is only used when it looks like one", () => {
 test("a gym page says where the gym is, and never names it itself", () => {
   const html = renderPage(gym, gymId);
   assert.ok(html.includes(`<h1 data-place-name>A gym in Chicago, IL</h1>`));
-  assert.ok(html.includes(`<title>A gym in Chicago, IL · HybridSplits</title>`));
+  assert.ok(html.includes(`<title>A gym in Chicago, IL · Gloaton</title>`));
   assert.ok(html.includes(`content="https://go.hybridsplits.gloaton.com/og/g/${gymId}.png"`));
   assert.ok(html.includes(`data-apple-place="I1A2B3C4D5E6F7"`));
   assert.ok(html.includes(`<a href="https://maps.apple.com/place?place-id=I1A2B3C4D5E6F7">Open in Apple Maps</a>`));
@@ -249,4 +250,80 @@ test("gym preview images come through this site; gyms have no photo", async () =
   stub(() => assert.fail("shouldn't ask"));
   assert.equal((await image(context({ kind: "g", file: `${gymId}.jpg` }), "photo")).status, 404);
   assert.equal((await image(context({ kind: "k", file: "ABCD2345.png" }), "og")).status, 404);
+});
+
+// The addresses a page names for itself: canonical, og:url, og:image and the smart banner's app-argument.
+function selfLinks(html) {
+  const pick = (re) => html.match(re)?.[1];
+  return {
+    canonical: pick(/<link rel="canonical" href="([^"]+)">/),
+    url: pick(/<meta property="og:url" content="([^"]+)">/),
+    image: pick(/<meta property="og:image" content="([^"]+)">/),
+    banner: pick(/app-argument=([^"]+)">/),
+  };
+}
+
+test("each host's pages point to that host; any other host to the first", async () => {
+  assert.deepEqual(hosts, ["go.hybridsplits.gloaton.com", "go.gloaton.com"]);
+  assert.equal(host, "https://go.hybridsplits.gloaton.com");
+  const pages = [["r", "linkTokenAnne000000000", race], ["u", "anne_runs", views.profile], ["e", "ABCD2345", views.event],
+                 ["c", "MMMM7777", views.club], ["g", gymId, gym]];
+  const asked = [
+    ["https://go.hybridsplits.gloaton.com", "https://go.hybridsplits.gloaton.com"],
+    ["https://go.gloaton.com", "https://go.gloaton.com"],
+    ["https://hybridsplits-links.pages.dev", host],
+    ["https://go.gloaton.com.example.net", host],
+    ["https://evil.example", host],
+    ["http://localhost:8788", host],
+  ];
+  for (const [origin, expected] of asked) {
+    for (const [kind, key, view] of pages) {
+      stub(() => Response.json(view));
+      const res = await linkPage(context({}, {}, origin), kind, key);
+      assert.equal(res.status, 200, `${origin} /${kind}/`);
+      const links = selfLinks(await res.text());
+      assert.deepEqual(links, {
+        canonical: `${expected}/${kind}/${key}`, url: `${expected}/${kind}/${key}`,
+        image: `${expected}/og/${kind}/${key}.png`, banner: `${expected}/${kind}/${key}`,
+      }, `${origin} /${kind}/`);
+    }
+  }
+  // Without an address, and for anything that isn't one of the two, the first host.
+  assert.equal(selfLinks(renderPage(race, "linkTokenAnne000000000")).canonical, `${host}/r/linkTokenAnne000000000`);
+  assert.equal(siteFor(undefined), host);
+  assert.equal(siteFor("not a url"), host);
+  assert.equal(siteFor("https://GO.GLOATON.COM/u/anne_runs"), "https://go.gloaton.com");
+  assert.equal(siteFor("http://go.gloaton.com/u/anne_runs"), "https://go.gloaton.com", "always https");
+  assert.equal(siteFor("https://x.go.gloaton.com/"), host);
+  assert.equal(siteFor(`https://go.gloaton.com"><script>/`), host);
+});
+
+test("pages say Gloaton, and gym pages say to add it to your gyms", () => {
+  for (const [v, key] of [[race, "linkTokenAnne000000000"], [views.profile, "anne_runs"], [views.event, "ABCD2345"],
+                          [views.club, "MMMM7777"], [gym, gymId], [coach, "coach_kim"]]) {
+    const html = renderPage(v, key, { site: "https://go.gloaton.com/x" });
+    assert.ok(!/hybrid ?splits/i.test(html.replaceAll("go.hybridsplits.gloaton.com", "")), v.kind);
+    assert.ok(html.includes(`<meta property="og:site_name" content="Gloaton">`), v.kind);
+    assert.ok(html.includes(`<h2>Don't have Gloaton yet?</h2>`), v.kind);
+  }
+  const html = renderPage(gym, gymId);
+  assert.ok(html.includes("its clubs, events and leaderboard, and to add it to your gyms.</p>"));
+  assert.ok(!html.includes("home gym"));
+  assert.ok(renderPage(views.club, "MMMM7777").includes("<li>Open <strong>Gloaton</strong>.</li>"));
+
+  // The static pages and their scripts too. The app ID in the universal-links file stays.
+  for (const file of ["404.html", "index.html", "privacy.html", "terms.html", "support.html", "js/link.js", "js/place.js"]) {
+    const text = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.ok(!/hybrid ?splits/i.test(text), file);
+    assert.ok(text.includes("Gloaton"), file);
+  }
+  const aasa = JSON.parse(readFileSync(new URL("../.well-known/apple-app-site-association", import.meta.url), "utf8"));
+  assert.deepEqual(aasa.applinks.details[0].appIDs, ["52W9LDCSND.dev.hybridsplits.app"]);
+});
+
+test("place.js names the MapKit callback it defines", () => {
+  const text = readFileSync(new URL("../js/place.js", import.meta.url), "utf8");
+  const callback = text.match(/setAttribute\("data-callback", "([A-Za-z]+)"\)/)?.[1];
+  assert.equal(callback, "gloatonPlaces");
+  assert.ok(text.includes(`window.${callback} = function`));
 });

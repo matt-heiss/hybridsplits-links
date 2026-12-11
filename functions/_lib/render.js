@@ -6,7 +6,24 @@
 // beside an Apple map. With a MapKit JS token, js/place.js looks each gym up by its Apple place ID
 // and shows its name with a small Apple map; the page allows MapKit's hosts only then.
 
-export const host = "https://go.hybridsplits.gloaton.com";
+// The hosts this site answers on: the one links have used since 1.x, and Gloaton's own. A page
+// points to the host it was asked on (canonical, og:url, og:image and the smart banner's
+// app-argument), so a link shared from either stays on it. Any other host (a preview build,
+// a local run) is treated as the first.
+export const hosts = ["go.hybridsplits.gloaton.com", "go.gloaton.com"];
+export const host = `https://${hosts[0]}`;
+
+/** The origin a page names, from the address it was asked on: one of `hosts`, else the first. */
+export function siteFor(address) {
+  let name = null;
+  try {
+    name = new URL(String(address ?? "")).hostname;
+  } catch {
+    // Not an address: the first host.
+  }
+  return hosts.includes(name) ? `https://${name}` : host;
+}
+
 const appStore = "https://apps.apple.com/app/id6840206697";
 
 export function esc(value) {
@@ -23,8 +40,8 @@ function initials(name) {
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://toolbox.marketingtools.apple.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 const mapkitCSP = "default-src 'self'; script-src 'self' https://cdn.apple-mapkit.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://toolbox.marketingtools.apple.com https://*.apple-mapkit.com; connect-src 'self' https://*.apple-mapkit.com; worker-src blob: https://*.apple-mapkit.com; child-src blob: https://*.apple-mapkit.com; frame-src https://*.apple-mapkit.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 
-function layout({ title, description, path, image, imageAlt, body, wide = false, mapkitToken = null }) {
-  const url = host + path;
+function layout({ title, description, path, image, imageAlt, body, wide = false, mapkitToken = null, site = host }) {
+  const url = site + path;
   const maps = !!mapkitToken && body.includes("data-apple-place=");
   return `<!doctype html>
 <html lang="en" data-store="live">
@@ -35,15 +52,15 @@ function layout({ title, description, path, image, imageAlt, body, wide = false,
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#000000">
   <meta name="apple-itunes-app" content="app-id=6840206697, app-argument=${esc(url)}">
-  <title>${esc(title)} · HybridSplits</title>
+  <title>${esc(title)} · Gloaton</title>
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${esc(url)}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="HybridSplits">
+  <meta property="og:site_name" content="Gloaton">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:url" content="${esc(url)}">
-  <meta property="og:image" content="${esc(host + image)}">
+  <meta property="og:image" content="${esc(site + image)}">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -59,7 +76,7 @@ ${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></
 <body>
   <header class="nav">
     <div class="wrap">
-      <a class="brand" href="https://gloaton.com/"><img src="/img/icon-256.png" alt="" width="32" height="32">HybridSplits</a>
+      <a class="brand" href="https://gloaton.com/"><img src="/img/icon-256.png" alt="" width="32" height="32">Gloaton</a>
       <nav class="nav-links" aria-label="Main"><a class="keep" href="https://gloaton.com/support">Support</a></nav>
       <a class="pill" href="https://gloaton.com/#download" data-magnetic>Get the app</a>
     </div>
@@ -69,7 +86,7 @@ ${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></
     <div class="link-card${wide ? " wide" : ""}">
 ${body}
       <div class="get">
-        <h2>Don't have HybridSplits yet?</h2>
+        <h2>Don't have Gloaton yet?</h2>
         <p>Race splits and pacing for hybrid fitness races, on Apple Watch and iPhone. Free.</p>
         <div class="store">
           <a class="store-badge" href="${appStore}"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="145" height="48"></a>
@@ -97,17 +114,17 @@ function avatar(src, name, big) {
 }
 
 function joinSteps(what, tab, code) {
-  return `        <p>Join it in the HybridSplits iPhone app with this code:</p>
+  return `        <p>Join it in the Gloaton iPhone app with this code:</p>
         <span class="code">${esc(code)}</span>
         <ol>
-          <li>Open <strong>HybridSplits</strong>.</li>
+          <li>Open <strong>Gloaton</strong>.</li>
           <li>Go to <strong>Community › ${tab}</strong>.</li>
           <li>Tap <strong>Enter Code</strong> and type the code above.</li>
         </ol>
-        <p>Or open this link on an iPhone that has HybridSplits, and it opens the ${what} directly.</p>`;
+        <p>Or open this link on an iPhone that has Gloaton, and it opens the ${what} directly.</p>`;
 }
 
-function race(v, key) {
+function race(v, key, options) {
   const who = v.handle
     ? `${v.hasPhoto ? avatar(`/photo/u/${encodeURIComponent(v.handle)}.jpg`, v.name) : ""}<div><strong>${esc(v.name)}</strong> <a href="/u/${encodeURIComponent(v.handle)}">@${esc(v.handle)}</a></div>`
     : `<div><strong>${esc(v.name)}</strong></div>`;
@@ -130,11 +147,11 @@ ${v.caption ? `        <blockquote class="caption">${esc(v.caption)}</blockquote
 ${rows}
           </tbody>
         </table>
-` : ""}        <p class="credit">${esc(v.credit)}. Open this link on an iPhone that has HybridSplits to see it in the app.</p>
+` : ""}        <p class="credit">${esc(v.credit)}. Open this link on an iPhone that has Gloaton to see it in the app.</p>
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/r/${key}`, image: `/og/r/${key}.png`,
-    imageAlt: `${v.name}: ${v.finish}, ${v.title}`, body, wide: true,
+    imageAlt: `${v.name}: ${v.finish}, ${v.title}`, body, wide: true, ...options,
   });
 }
 
@@ -165,8 +182,8 @@ ${tags}${gym}          <p class="badge-text">${esc(c.badge.text)}</p>
 function profile(v, key, options) {
   const coach = v.coach ? coachSection(v.coach) : "";
   const open = v.coach
-    ? "Open this link on an iPhone that has HybridSplits to see their coach profile and ask to be coached."
-    : "Open this link on an iPhone that has HybridSplits to see their races and bests, and to connect.";
+    ? "Open this link on an iPhone that has Gloaton to see their coach profile and ask to be coached."
+    : "Open this link on an iPhone that has Gloaton to see their races and bests, and to connect.";
   const body = `      <section>
         ${avatar(v.hasPhoto ? `/photo/u/${encodeURIComponent(v.handle)}.jpg` : null, v.name, true)}
         <h1>${esc(v.name)}</h1>
@@ -175,11 +192,11 @@ ${v.place ? `        <p class="place">${esc(v.place)}</p>\n` : ""}${coach}      
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/u/${key}`, image: `/og/u/${key}.png`,
-    imageAlt: v.coach ? `${v.name}, a coach on HybridSplits` : `${v.name} on HybridSplits`, body, ...options,
+    imageAlt: v.coach ? `${v.name}, a coach on Gloaton` : `${v.name} on Gloaton`, body, ...options,
   });
 }
 
-function event(v, key) {
+function event(v, key, options) {
   const facts = [v.place, `Hosted by ${v.host}`].filter(Boolean).map((f) => `<li>${esc(f)}</li>`).join("")
     + (!v.cancelled && v.going > 0 ? `<li class="going">${esc(v.goingText)}</li>` : "");
   const body = `      <section>
@@ -192,11 +209,11 @@ ${v.cancelled ? "        <p>The host cancelled this event.</p>" : `${joinSteps("
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/e/${key}`, image: `/og/e/${key}.png`,
-    imageAlt: `${v.title}, ${v.when}`, body,
+    imageAlt: `${v.title}, ${v.when}`, body, ...options,
   });
 }
 
-function club(v, key) {
+function club(v, key, options) {
   const facts = [v.place, v.membersText].filter(Boolean).map((f) => `<li>${esc(f)}</li>`).join("");
   const body = `      <section>
         ${avatar(v.hasPhoto ? `/photo/c/${encodeURIComponent(key)}.jpg` : null, v.name, true)}
@@ -207,7 +224,7 @@ ${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/c/${key}`, image: `/og/c/${key}.png`,
-    imageAlt: `${v.name}, a HybridSplits club`, body,
+    imageAlt: `${v.name}, a Gloaton club`, body, ...options,
   });
 }
 
@@ -234,24 +251,25 @@ function gym(v, key, options) {
 ${v.place ? `          <p class="place" data-place-where hidden>${esc(v.place)}</p>\n` : ""}${facts ? `          <ul class="facts">${facts}</ul>\n` : ""}          <div class="place-map" hidden></div>
           <p class="maps-link"><a href="${esc(v.mapsURL)}">Open in Apple Maps</a></p>
         </div>
-${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${links ? `        <ul class="links">${links}</ul>\n` : ""}${club}        <p>Open this link on an iPhone that has HybridSplits to see who trains here, its clubs, events and leaderboard, and to make it your home gym.</p>
+${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${links ? `        <ul class="links">${links}</ul>\n` : ""}${club}        <p>Open this link on an iPhone that has Gloaton to see who trains here, its clubs, events and leaderboard, and to add it to your gyms.</p>
         <p>Or find it in the app: <strong>Community › Gyms</strong>, then search for it by name.</p>
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/g/${key}`, image: `/og/g/${key}.png`,
-    imageAlt: `${v.title}, on HybridSplits`, body, ...options,
+    imageAlt: `${v.title}, on Gloaton`, body, ...options,
   });
 }
 
 /** The page for a link: `v` is the function's view, `key` the link's cleaned key. `mapkitToken`
- * turns on gym names beside an Apple map (js/place.js). */
-export function renderPage(v, key, { mapkitToken = null } = {}) {
-  const options = { mapkitToken };
+ * turns on gym names beside an Apple map (js/place.js); `site` is the address the page was asked
+ * on, which picks the host it names (siteFor). */
+export function renderPage(v, key, { mapkitToken = null, site = null } = {}) {
+  const options = { mapkitToken, site: siteFor(site) };
   switch (v?.kind) {
-    case "race": return race(v, key);
+    case "race": return race(v, key, options);
     case "profile": return profile(v, key, options);
-    case "event": return event(v, key);
-    case "club": return club(v, key);
+    case "event": return event(v, key, options);
+    case "club": return club(v, key, options);
     case "gym": return gym(v, key, options);
     default: return null;
   }
