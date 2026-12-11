@@ -25,7 +25,9 @@ export function siteFor(address) {
   return hosts.includes(name) ? `https://${name}` : host;
 }
 
-const appStore = "https://apps.apple.com/app/id6840206697";
+// The App Store as a campaign link: ct says which kind of shared link an install came from
+// (App Store Connect › App Analytics › Acquisition › Campaigns). js/site.js swaps in ?src=<slug>.
+const appStore = (ct) => `https://apps.apple.com/app/apple-store/id6840206697?pt=129833012&ct=${ct}&mt=8`;
 
 export function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -41,7 +43,7 @@ function initials(name) {
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://toolbox.marketingtools.apple.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 const mapkitCSP = "default-src 'self'; script-src 'self' https://cdn.apple-mapkit.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://toolbox.marketingtools.apple.com https://*.apple-mapkit.com; connect-src 'self' https://*.apple-mapkit.com; worker-src blob: https://*.apple-mapkit.com; child-src blob: https://*.apple-mapkit.com; frame-src https://*.apple-mapkit.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 
-function layout({ title, description, path, image, imageAlt, body, wide = false, mapkitToken = null, site = host }) {
+function layout({ title, description, path, image, imageAlt, body, wide = false, mapkitToken = null, site = host, campaign = "link-other" }) {
   const url = site + path;
   const maps = !!mapkitToken && body.includes("data-apple-place=");
   return `<!doctype html>
@@ -91,7 +93,7 @@ ${body}
         <h2>Don't have Gloaton yet?</h2>
         <p>The fitness community for iPhone and Apple Watch: gyms, coaches, events and race splits. Free.</p>
         <div class="store">
-          <a class="store-badge" href="${appStore}"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="145" height="48"></a>
+          <a class="store-badge" href="${esc(appStore(campaign))}"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="145" height="48"></a>
           <span class="store-soon">Coming soon to the App Store</span>
         </div>
       </div>
@@ -152,7 +154,7 @@ ${rows}
 ` : ""}        <p class="credit">${esc(v.credit)}. Open this link on an iPhone that has Gloaton to see it in the app.</p>
       </section>`;
   return layout({
-    title: v.pageTitle, description: v.summary, path: `/r/${key}`, image: `/og/r/${key}.png`,
+    title: v.pageTitle, description: v.summary, path: `/r/${key}`, campaign: "link-race", image: `/og/r/${key}.png`,
     imageAlt: `${v.name}: ${v.finish}, ${v.title}`, body, wide: true, ...options,
   });
 }
@@ -193,7 +195,7 @@ function profile(v, key, options) {
 ${v.place ? `        <p class="place">${esc(v.place)}</p>\n` : ""}${coach}        <p>${open}</p>
       </section>`;
   return layout({
-    title: v.pageTitle, description: v.summary, path: `/u/${key}`, image: `/og/u/${key}.png`,
+    title: v.pageTitle, description: v.summary, path: `/u/${key}`, campaign: "link-profile", image: `/og/u/${key}.png`,
     imageAlt: v.coach ? `${v.name}, a coach on Gloaton` : `${v.name} on Gloaton`, body, ...options,
   });
 }
@@ -210,7 +212,7 @@ ${v.cancelled ? "        <p>The host cancelled this event.</p>" : `${joinSteps("
         <p>Where to meet is in the app.</p>`}
       </section>`;
   return layout({
-    title: v.pageTitle, description: v.summary, path: `/e/${key}`, image: `/og/e/${key}.png`,
+    title: v.pageTitle, description: v.summary, path: `/e/${key}`, campaign: "link-event", image: `/og/e/${key}.png`,
     imageAlt: `${v.title}, ${v.when}`, body, ...options,
   });
 }
@@ -225,7 +227,7 @@ function club(v, key, options) {
 ${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${joinSteps("club", "Clubs", v.code)}
       </section>`;
   return layout({
-    title: v.pageTitle, description: v.summary, path: `/c/${key}`, image: `/og/c/${key}.png`,
+    title: v.pageTitle, description: v.summary, path: `/c/${key}`, campaign: "link-club", image: `/og/c/${key}.png`,
     imageAlt: `${v.name}, a Gloaton club`, body, ...options,
   });
 }
@@ -257,7 +259,7 @@ ${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${
         <p>Or find it in the app: <strong>Community › Gyms</strong>, then search for it by name.</p>
       </section>`;
   return layout({
-    title: v.pageTitle, description: v.summary, path: `/g/${key}`, image: `/og/g/${key}.png`,
+    title: v.pageTitle, description: v.summary, path: `/g/${key}`, campaign: "link-gym", image: `/og/g/${key}.png`,
     imageAlt: `${v.title}, on Gloaton`, body, ...options,
   });
 }

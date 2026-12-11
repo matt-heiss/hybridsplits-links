@@ -327,3 +327,16 @@ test("place.js names the MapKit callback it defines", () => {
   assert.equal(callback, "gloatonPlaces");
   assert.ok(text.includes(`window.${callback} = function`));
 });
+
+test("each drawn page's App Store badge is a campaign link for its kind of page", () => {
+  const ct = (html) => html.match(/class="store-badge" href="([^"]+)"/)[1];
+  const link = (token) => `https://apps.apple.com/app/apple-store/id6840206697?pt=129833012&amp;ct=${token}&amp;mt=8`;
+  assert.equal(ct(renderPage(views.race, "linkTokenAnne000000000")), link("link-race"));
+  assert.equal(ct(renderPage(views.profile, "anne_runs")), link("link-profile"));
+  assert.equal(ct(renderPage(coach, "coach_kim")), link("link-profile"));
+  assert.equal(ct(renderPage(views.event, "ABCD2345")), link("link-event"));
+  assert.equal(ct(renderPage(views.club, "MMMM7777")), link("link-club"));
+  assert.equal(ct(renderPage(gym, gymId)), link("link-gym"));
+  // The static page's fallback, before js/link.js names the kind of link.
+  assert.ok(readFileSync(new URL("../404.html", import.meta.url), "utf8").includes(`href="${link("link-other")}"`));
+});
