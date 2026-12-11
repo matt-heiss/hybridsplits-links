@@ -89,7 +89,7 @@ ${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></
 ${body}
       <div class="get">
         <h2>Don't have Gloaton yet?</h2>
-        <p>Race splits and pacing for hybrid fitness races, on Apple Watch and iPhone. Free.</p>
+        <p>The fitness community for iPhone and Apple Watch: gyms, coaches, events and race splits. Free.</p>
         <div class="store">
           <a class="store-badge" href="${appStore}"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="145" height="48"></a>
           <span class="store-soon">Coming soon to the App Store</span>
