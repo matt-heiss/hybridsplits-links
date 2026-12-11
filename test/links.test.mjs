@@ -263,7 +263,7 @@ function selfLinks(html) {
   };
 }
 
-test("each host's pages point to that host; any other host to the first", async () => {
+test("each host's pages point to that host, any other host to the first; the banner always to the first", async () => {
   assert.deepEqual(hosts, ["go.hybridsplits.gloaton.com", "go.gloaton.com"]);
   assert.equal(host, "https://go.hybridsplits.gloaton.com");
   const pages = [["r", "linkTokenAnne000000000", race], ["u", "anne_runs", views.profile], ["e", "ABCD2345", views.event],
@@ -284,7 +284,7 @@ test("each host's pages point to that host; any other host to the first", async 
       const links = selfLinks(await res.text());
       assert.deepEqual(links, {
         canonical: `${expected}/${kind}/${key}`, url: `${expected}/${kind}/${key}`,
-        image: `${expected}/og/${kind}/${key}.png`, banner: `${expected}/${kind}/${key}`,
+        image: `${expected}/og/${kind}/${key}.png`, banner: `${host}/${kind}/${key}`,
       }, `${origin} /${kind}/`);
     }
   }

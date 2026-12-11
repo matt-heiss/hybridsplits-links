@@ -7,9 +7,10 @@
 // and shows its name with a small Apple map; the page allows MapKit's hosts only then.
 
 // The hosts this site answers on: the one links have used since 1.x, and Gloaton's own. A page
-// points to the host it was asked on (canonical, og:url, og:image and the smart banner's
-// app-argument), so a link shared from either stays on it. Any other host (a preview build,
-// a local run) is treated as the first.
+// points to the host it was asked on (canonical, og:url and og:image), so a link shared from
+// either stays on it. Any other host (a preview build, a local run) is treated as the first.
+// The smart banner's app-argument always uses the first: it's the one every version of the app
+// opens (RaceCore's DeepLink), so Open lands on the right screen whichever host the page is on.
 export const hosts = ["go.hybridsplits.gloaton.com", "go.gloaton.com"];
 export const host = `https://${hosts[0]}`;
 
@@ -51,7 +52,7 @@ function layout({ title, description, path, image, imageAlt, body, wide = false,
   <meta http-equiv="Content-Security-Policy" content="${maps ? mapkitCSP : csp}">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#000000">
-  <meta name="apple-itunes-app" content="app-id=6840206697, app-argument=${esc(url)}">
+  <meta name="apple-itunes-app" content="app-id=6840206697, app-argument=${esc(host + path)}">
   <title>${esc(title)} · Gloaton</title>
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${esc(url)}">
