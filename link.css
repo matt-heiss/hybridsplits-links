@@ -12,7 +12,7 @@
 .link-card li { margin-bottom: 4px; }
 .link-card strong { color: var(--text); font-weight: 600; }
 .code {
-  display: block; margin: 20px 0; padding: 16px; border-radius: 14px; background: #000; border: 1px solid var(--line);
+  display: block; margin: 20px 0; padding: 16px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line);
   font: 600 28px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 3px; text-align: center; color: var(--time);
 }
 .get { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
@@ -67,7 +67,7 @@
 .avatar.pin { display: grid; place-items: center; color: var(--station); }
 .spot { margin: 0 0 14px; }
 .spot .place { margin-bottom: 8px !important; }
-.place-map { height: 180px; min-width: 200px; margin: 6px 0 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.place-map { height: 180px; min-width: 200px; margin: 6px 0 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
 .maps-link { font-size: 15px; margin-bottom: 0 !important; }
 .maps-link a, .links a, .gym-line a { color: var(--station); }
 .links { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 4px 18px; overflow-wrap: anywhere; }

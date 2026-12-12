@@ -53,7 +53,7 @@ function layout({ title, description, path, image, imageAlt, body, wide = false,
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="${maps ? mapkitCSP : csp}">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#070b18">
   <meta name="apple-itunes-app" content="app-id=6840206697, app-argument=${esc(host + path)}">
   <title>${esc(title)} · Gloaton</title>
   <meta name="description" content="${esc(description)}">
@@ -70,6 +70,7 @@ function layout({ title, description, path, image, imageAlt, body, wide = false,
   <meta property="og:image:alt" content="${esc(imageAlt)}">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/img/favicon-64.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/home.css">
@@ -90,7 +91,7 @@ ${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></
 ${body}
       <div class="get">
         <h2>Don't have Gloaton yet?</h2>
-        <p>Race splits and pacing for hybrid fitness races, on Apple Watch and iPhone. Free.</p>
+        <p>The fitness community for iPhone and Apple Watch: gyms, coaches, events and race splits. Free.</p>
         <div class="store">
           <a class="store-badge" href="${esc(appStore(campaign))}"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="145" height="48"></a>
           <span class="store-soon">Coming soon to the App Store</span>
