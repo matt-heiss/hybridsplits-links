@@ -3,7 +3,7 @@
 // site, including /k/ (a coach's code), which 404.html explains. Each asks the
 // link-preview Supabase Edge Function what the link may show, and draws the page (render.js).
 // When it shows nothing, or the function can't be reached, the request falls through to the
-// static site, which serves 404.html: the plain "Open in HybridSplits" page, as before.
+// static site, which serves 404.html: the plain "Open in Gloaton" page, as before.
 //
 // The function decides what each link may show (never a Connections-only race, someone not on
 // public leaderboards unless they're a verified coach, an event's address, who's going or who
@@ -68,7 +68,7 @@ export async function linkPage(context, kind, raw) {
   } catch {
     return context.next();
   }
-  const html = renderPage(view, key, { mapkitToken: mapkitToken(context.env) });
+  const html = renderPage(view, key, { mapkitToken: mapkitToken(context.env), site: context.request?.url });
   if (!html) return context.next();
   return new Response(html, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60", ...securityHeaders },

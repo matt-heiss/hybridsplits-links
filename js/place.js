@@ -54,10 +54,10 @@
     }
     [].forEach.call(spot.querySelectorAll("[data-place-name]"), function (el) { el.textContent = place.name; });
     [].forEach.call(spot.querySelectorAll("[data-place-where]"), function (el) { el.hidden = false; });
-    if (spot.hasAttribute("data-place-title")) document.title = place.name + " · HybridSplits";
+    if (spot.hasAttribute("data-place-title")) document.title = place.name + " · Gloaton";
   }
 
-  window.hybridSplitsPlaces = function () {
+  window.gloatonPlaces = function () {
     var lookup;
     try {
       mapkit.init({ authorizationCallback: function (done) { done(token); } });
@@ -74,7 +74,7 @@
   script.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.core.js";
   script.crossOrigin = "anonymous";
   script.async = true;
-  script.setAttribute("data-callback", "hybridSplitsPlaces");
+  script.setAttribute("data-callback", "gloatonPlaces");
   script.setAttribute("data-libraries", "map,annotations,services");
   document.head.appendChild(script);
 })();
