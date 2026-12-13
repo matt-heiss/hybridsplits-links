@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { readFileSync } from "node:fs";
 import { api, cleanKey, image, linkPage, mapkitToken } from "../functions/_lib/links.js";
+import { footer, header } from "../functions/_lib/frame.js";
 import { esc, host, hosts, renderPage, siteFor } from "../functions/_lib/render.js";
 
 const race = {
@@ -304,7 +305,7 @@ test("pages say Gloaton, and gym pages say to add it to your gyms", () => {
     const html = renderPage(v, key, { site: "https://go.gloaton.com/x" });
     assert.ok(!/hybrid ?splits/i.test(html.replaceAll("go.hybridsplits.gloaton.com", "")), v.kind);
     assert.ok(html.includes(`<meta property="og:site_name" content="Gloaton">`), v.kind);
-    assert.ok(html.includes(`<h2>Don't have Gloaton yet?</h2>`), v.kind);
+    assert.ok(html.includes(`<h2>don't have Gloaton yet?</h2>`), v.kind);
   }
   const html = renderPage(gym, gymId);
   assert.ok(html.includes("its clubs, events and leaderboard, and to add it to your gyms.</p>"));
@@ -339,4 +340,39 @@ test("each drawn page's App Store badge is a campaign link for its kind of page"
   assert.equal(ct(renderPage(gym, gymId)), link("link-gym"));
   // The static page's fallback, before js/link.js names the kind of link.
   assert.ok(readFileSync(new URL("../404.html", import.meta.url), "utf8").includes(`href="${link("link-other")}"`));
+});
+
+test("only a race's page has colour: its disc has every part, in order, and no moon", () => {
+  const html = renderPage(views.race, "linkTokenAnne000000000");
+  const disc = html.match(/<svg class="race-disc"[^>]*>(.*?)<\/svg>/)[1];
+  const parts = [...disc.matchAll(/<path class="(\w+)" style="--i:(\d+)" d="([^"]+)"\/>/g)];
+  assert.deepEqual(parts.map((p) => [p[1], p[2]]), [["run", "0"], ["station", "1"]]);
+  // Each part has its share of the dots: 300 of the 587 seconds were the run.
+  const dots = parts.map((p) => p[3].match(/M/g).length);
+  assert.ok(Math.abs(dots[0] / (dots[0] + dots[1]) - 300 / 587) < 0.01, String(dots));
+  assert.ok(!html.includes("data-moon") && !html.includes("moon.js"));
+  // No splits to show, or none with a time: no disc, and the page still draws.
+  for (const splits of [[], [{ ...race.splits[0], seconds: 0 }]]) {
+    const bare = renderPage({ ...race, splits }, "linkTokenAnne000000000");
+    assert.ok(!bare.includes("race-disc") && bare.includes(`<p class="finish">1:24:00</p>`));
+  }
+  // A category is escaped wherever it's used.
+  const odd = renderPage({ ...race, splits: [{ ...race.splits[0], category: `"><script>` }] }, "linkTokenAnne000000000");
+  assert.ok(!odd.includes(`"><script>`));
+  for (const [v, key] of [[views.profile, "anne_runs"], [views.event, "ABCD2345"], [views.club, "MMMM7777"], [gym, gymId], [coach, "coach_kim"]]) {
+    const other = renderPage(v, key);
+    assert.ok(other.includes("data-moon") && other.includes("/js/moon.js"), v.kind);
+    assert.ok(!/class="(run|station|roxzone|finish|race-disc)"/.test(other), v.kind);
+  }
+});
+
+test("every page has one h1, and the fallback page's header and footer match the drawn pages'", () => {
+  for (const [v, key] of [[race, "linkTokenAnne000000000"], [views.profile, "anne_runs"], [views.event, "ABCD2345"],
+                          [views.club, "MMMM7777"], [gym, gymId], [coach, "coach_kim"]]) {
+    const html = renderPage(v, key);
+    assert.equal(html.match(/<h1[ >]/g).length, 1, v.kind);
+    assert.ok(html.includes(header) && html.includes(footer), v.kind);
+  }
+  const page = readFileSync(new URL("../404.html", import.meta.url), "utf8");
+  assert.ok(page.includes(header) && page.includes(footer));
 });
