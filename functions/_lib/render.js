@@ -224,13 +224,17 @@ ${v.place ? `        <p class="place">${esc(v.place)}</p>\n` : ""}${coach}      
   });
 }
 
+// "Sat, Jan 9, 2027 · 8:00 AM – 9:30 AM PST": on a narrow screen it breaks between the day and the
+// time, not inside the time (link.css keeps each part on one line).
+const whenParts = (when) => String(when).split(" · ").map((part) => `<span>${esc(part)}</span>`).join(" · ");
+
 function event(v, key, options) {
   const facts = [v.place, `Hosted by ${v.host}`].filter(Boolean).map((f) => `<li>${esc(f)}</li>`).join("")
     + (!v.cancelled && v.going > 0 ? `<li class="going">${esc(v.goingText)}</li>` : "");
   const body = `      <section>
         <p class="eyebrow${v.cancelled ? " cancelled" : ""}">${v.cancelled ? "Cancelled" : "Event invite"}</p>
         <h1>${esc(v.title)}</h1>
-        <p class="when">${esc(v.when)}</p>
+        <p class="when">${whenParts(v.when)}</p>
         <ul class="facts">${facts}</ul>
 ${v.cancelled ? "        <p>The host cancelled this event.</p>" : `${joinSteps("event", "Events", v.code)}
         <p>Where to meet is in the app.</p>`}

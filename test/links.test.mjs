@@ -376,3 +376,8 @@ test("every page has one h1, and the fallback page's header and footer match the
   const page = readFileSync(new URL("../404.html", import.meta.url), "utf8");
   assert.ok(page.includes(header) && page.includes(footer));
 });
+
+test("an event's day and time each stay on one line, and are escaped", () => {
+  const html = renderPage({ ...views.event, when: "Sat, Jan 9, 2027 · 8:00 AM – 9:30 AM <PST>" }, "ABCD2345");
+  assert.ok(html.includes(`<p class="when"><span>Sat, Jan 9, 2027</span> · <span>8:00 AM – 9:30 AM &lt;PST&gt;</span></p>`));
+});
