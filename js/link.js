@@ -7,7 +7,7 @@
   // The App Store badge's campaign (ct), from the kind of link, so App Store Connect's Campaigns
   // shows which shared links bring installs. Anything else keeps the HTML's link-other. js/site.js
   // runs after this and swaps in ?src=<slug> if the address has one.
-  var campaigns = { u: "link-profile", r: "link-race", e: "link-event", c: "link-club", g: "link-gym", k: "link-coach" };
+  var campaigns = { u: "link-profile", r: "link-race", e: "link-event", c: "link-club", g: "link-gym", k: "link-coach", x: "link-challenge" };
   if (campaigns.hasOwnProperty(kind)) {
     var badges = document.querySelectorAll('a[href^="https://apps.apple.com/"]');
     for (var i = 0; i < badges.length; i++) {
@@ -27,7 +27,8 @@
   var codes = {
     e: { id: "event", title: "Event invite" },
     c: { id: "club", title: "Club invite" },
-    k: { id: "coach", title: "Coach's code" }
+    k: { id: "coach", title: "Coach's code" },
+    x: { id: "challenge", title: "Challenge" }
   };
   if (codes.hasOwnProperty(kind)) {
     var code = inviteCode(value);

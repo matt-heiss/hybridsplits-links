@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Served for every path without a file: pages that don't exist, and shared links (/u/, /r/, /e/,
-     /c/, /g/) opened without the app that functions/ can't draw a page for (a Connections-only race,
+     /c/, /g/, /x/) opened without the app that functions/ can't draw a page for (a Connections-only race,
      someone not on public leaderboards, a code that doesn't exist, a gym nobody lists yet), /k/ (a
      coach's code, which never has a drawn page), or while the site is still on GitHub Pages.
      data-store works as in index.html. -->
@@ -62,6 +62,19 @@
         <p>Or open this link on an iPhone that has Gloaton, and it opens the club directly.</p>
       </section>
 
+      <!-- Shown for /x/<code>: a challenge's invite. -->
+      <section id="challenge" hidden>
+        <h1>you're challenged.</h1>
+        <p>See it and join in the Gloaton iPhone app with this code:</p>
+        <span class="code" id="challenge-code"></span>
+        <ol>
+          <li>Open <strong>Gloaton</strong>.</li>
+          <li>Go to <strong>Community › Challenges</strong>.</li>
+          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
+        </ol>
+        <p>Or open this link on an iPhone that has Gloaton, and it opens the challenge directly.</p>
+      </section>
+
       <!-- Shown for /k/<code>: a coach's code. -->
       <section id="coach" hidden>
         <h1>a coach invited you.</h1>
@@ -102,7 +115,7 @@
       <!-- Shown for anything else. -->
       <section id="generic">
         <h1>nothing here.</h1>
-        <p>The link may be mistyped, or the page has moved. Links to profiles, races, events, clubs, gyms and coaches open in the Gloaton app on iPhone.</p>
+        <p>The link may be mistyped, or the page has moved. Links to profiles, races, events, clubs, gyms, coaches and challenges open in the Gloaton app on iPhone.</p>
         <p class="home-link"><a href="https://gloaton.com/">Go to the Gloaton home page</a></p>
       </section>
 

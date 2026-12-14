@@ -49,7 +49,7 @@ function initials(name) {
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://toolbox.marketingtools.apple.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 const mapkitCSP = "default-src 'self'; script-src 'self' https://cdn.apple-mapkit.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://toolbox.marketingtools.apple.com https://*.apple-mapkit.com; connect-src 'self' https://*.apple-mapkit.com; worker-src blob: https://*.apple-mapkit.com; child-src blob: https://*.apple-mapkit.com; frame-src https://*.apple-mapkit.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 
-function layout({ title, description, path, image, imageAlt, body, look = "", moon = true, mapkitToken = null, site = host, campaign = "link-other" }) {
+function layout({ title, description, path, image, imageAlt, body, look = "", moon = true, mapkitToken = null, site = host, campaign = "link-other", script = null }) {
   const url = site + path;
   const maps = !!mapkitToken && body.includes("data-apple-place=");
   return `<!doctype html>
@@ -82,7 +82,7 @@ function layout({ title, description, path, image, imageAlt, body, look = "", mo
   <link rel="stylesheet" href="/home.css">
   <link rel="stylesheet" href="/link.css">
   <script src="/js/site.js" defer></script>
-${moon ? `  <script src="/js/moon.js" defer></script>\n` : ""}${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></script>\n` : ""}</head>
+${script ? `  <script src="${esc(script)}" defer></script>\n` : ""}${moon ? `  <script src="/js/moon.js" defer></script>\n` : ""}${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></script>\n` : ""}</head>
 <body>
 ${header}
 
@@ -260,6 +260,31 @@ ${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${
   });
 }
 
+/** A challenge: what it takes to win it, the number to beat and when it ends. Never whose number it
+ * is, and who started it by the name on their profile. */
+function challenge(v, key, options) {
+  const ended = v.phase === "ended";
+  // "Ends Sun, Dec 20": the day in its own element, for js/day.js to write in the reader's zone.
+  const [verb, ...day] = String(v.when).split(" ");
+  const when = `${esc(verb)} <time datetime="${esc(v.phase === "upcoming" ? v.startsAt : v.endsAt)}" data-day>${esc(day.join(" "))}</time>`;
+  const facts = [`<li>${when}</li>`, `<li>From ${esc(v.host)}</li>`, `<li>${esc(v.peopleText)}</li>`].join("");
+  const join = ended
+    ? "        <p>It's over. Get Gloaton and start the next one.</p>"
+    : `${v.whoCanJoin ? `        <p><strong>${esc(v.whoCanJoin)}</strong></p>\n` : ""}${joinSteps("challenge", "Challenges", v.code)}
+        <p>You'll see the challenge before you join it.</p>`;
+  const body = `      <section>
+        <p class="eyebrow">${ended ? "Challenge, finished" : "You're challenged"}</p>
+        <h1>${esc(v.title)}</h1>
+${v.goal !== v.title ? `        <p class="when">${esc(v.goal)}</p>\n` : ""}${v.best ? `        <p class="beat"><span>${ended ? "the best" : "beat this"}</span> ${esc(v.best)}</p>\n` : ""}        <ul class="facts">${facts}</ul>
+${v.how ? `        <p>${esc(v.how)}</p>\n` : ""}${v.note ? `        <p>${esc(v.note)}</p>\n` : ""}${join}
+      </section>`;
+  return layout({
+    title: v.pageTitle, description: v.summary, path: `/x/${key}`, campaign: "link-challenge", image: `/og/x/${key}.png`,
+    imageAlt: v.best ? `${v.title}. ${ended ? "The best" : "Beat this"}: ${v.best}` : `${v.title}, a challenge on Gloaton`,
+    body, script: "/js/day.js", ...options,
+  });
+}
+
 const pinIcon = `<svg viewBox="-60 -80 120 150" width="52" height="64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 58C-12 40-46 4-46-20A46 46 0 1 1 46-20C46 4 12 40 0 58ZM-18-20a18 18 0 1 0 36 0a18 18 0 1 0-36 0Z"/></svg>`;
 
 function gym(v, key, options) {
@@ -303,6 +328,7 @@ export function renderPage(v, key, { mapkitToken = null, site = null } = {}) {
     case "event": return event(v, key, options);
     case "club": return club(v, key, options);
     case "gym": return gym(v, key, options);
+    case "challenge": return challenge(v, key, options);
     default: return null;
   }
 }
