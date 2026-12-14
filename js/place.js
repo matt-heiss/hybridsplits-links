@@ -46,7 +46,7 @@
         colorScheme: mapkit.Map.ColorSchemes ? mapkit.Map.ColorSchemes.Dark : undefined,
       });
       map.region = new mapkit.CoordinateRegion(place.coordinate, new mapkit.CoordinateSpan(0.008, 0.008));
-      map.addAnnotation(new mapkit.MarkerAnnotation(place.coordinate, { title: place.name, color: "#64D2FF" }));
+      map.addAnnotation(new mapkit.MarkerAnnotation(place.coordinate, { title: place.name, color: "#FFFFFF", glyphColor: "#000000" }));
     } catch (error) {
       // No map, so no name either.
       box.hidden = true;

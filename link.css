@@ -1,85 +1,98 @@
 /* Shared-link pages: the fallback page (404.html) and the pages functions/ draws for races,
-   profiles (with a coach's section), events, clubs and gyms. On top of home.css (colours, header, store badge). Race colours
-   only mark a part of the race: green runs, cyan stations, orange Roxzone, yellow time. */
+   profiles (with a coach's section), events, clubs and gyms. On top of home.css, which is gloaton.com's
+   (colours, header, buttons, store badge, the moon). Colour only on a race: green runs, cyan
+   stations, orange Roxzone, yellow time. People's own words and names keep their capitals. */
 
-.link-page { min-height: calc(100vh - 61px); min-height: calc(100dvh - 61px); display: grid; place-items: center; padding: 48px 20px; }
-.link-card { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 36px 30px; }
-.link-card.wide { max-width: 560px; }
-.link-card section { padding: 0; }
-.link-card h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 750; margin: 0 0 10px; overflow-wrap: anywhere; }
-.link-card p { margin: 0 0 14px; color: var(--muted); }
-.link-card ol { margin: 0 0 14px; padding-left: 22px; color: var(--muted); }
-.link-card li { margin-bottom: 4px; }
-.link-card strong { color: var(--text); font-weight: 600; }
-.code {
-  display: block; margin: 20px 0; padding: 16px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line);
-  font: 600 28px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 3px; text-align: center; color: var(--time);
-}
-.get { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
-.get h2 { font-size: 17px; letter-spacing: 0; font-weight: 650; margin: 0 0 6px; }
-.get .store { margin-top: 16px; }
-.get .store-badge img { height: 48px; }
-.get .store-soon { padding: 11px 18px; font-size: 15px; }
-.small-links { margin-top: 22px; font-size: 14px; color: var(--faint); display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.small-links a { color: var(--faint); }
+.hero.link-page .wrap { justify-content: flex-start; min-height: min(100vh - 68px, 820px); padding-top: clamp(48px, 8vh, 96px); padding-bottom: 72px; }
+.link-page section { padding: 0; width: 100%; max-width: 34em; }
+.link-page h1 { font-size: clamp(34px, 5vw, 60px); line-height: 1.06; letter-spacing: -0.055em; font-weight: 700; overflow-wrap: anywhere; }
+.link-page p, .link-page ol { margin: 18px 0 0; color: var(--soft); }
+.link-page ol { padding-left: 1.4em; }
+.link-page strong { color: var(--ink); font-weight: 600; }
+.code { display: block; margin: 24px 0 0; font: 700 clamp(38px, 6vw, 60px)/1.1 var(--mono); letter-spacing: -0.02em; }
+.get { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line-strong); width: 100%; max-width: 34em; }
+.get h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.04em; }
+.link-page .get p { margin-top: 10px; }
+.get .store { margin-top: 22px; }
+.link-footer { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.link-footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.link-footer a:hover { color: var(--ink); text-decoration: underline; }
+.link-footer + .legal { margin-top: 16px; }
 [hidden] { display: none !important; }
 
 /* Parts of the drawn pages. */
-.eyebrow { font-size: 13px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint) !important; margin-bottom: 10px !important; }
-.eyebrow.cancelled { color: var(--behind) !important; }
-.who { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
-.who a { color: var(--muted); text-decoration: none; }
-.who a:hover { text-decoration: underline; }
-.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--line); flex: none; }
-.avatar.big { width: 112px; height: 112px; margin-bottom: 18px; }
-.avatar.initials { display: grid; place-items: center; font-weight: 750; font-size: 40px; color: var(--text); }
-.finish { font: 800 64px/1 var(--display); letter-spacing: -0.02em; color: var(--time) !important; font-variant-numeric: tabular-nums; margin: 0 0 8px !important; }
-.date { font-size: 15px; }
-.early { color: var(--rox); }
-.caption { margin: 0 0 18px; padding: 12px 16px; border-left: 3px solid var(--line); color: var(--text); font-size: 16px; overflow-wrap: anywhere; white-space: pre-line; }
-.strip { display: flex; gap: 2px; height: 12px; margin: 18px 0 16px; }
-.strip span { border-radius: 3px; min-width: 2px; }
-.run { --tone: var(--run); }
-.station { --tone: var(--station); }
-.roxzone { --tone: var(--rox); }
-.strip span, .dot { background: var(--tone); }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 0.1em; }
-.sections { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0 0 20px; }
-.sections dt { font-size: 14px; color: var(--muted); }
-.sections dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.splits { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; margin-bottom: 16px; }
-.splits th, .splits td { padding: 7px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400; }
-.splits thead th { border-top: 0; font-size: 13px; color: var(--faint); }
+.link-page .eyebrow { margin: 0 0 12px; font: 500 16px/1.4 var(--mono); letter-spacing: -0.03em; text-transform: lowercase; color: var(--quiet); }
+.link-page .eyebrow.cancelled { color: #ff6961; }
+.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--high); flex: none; }
+.avatar.big { width: 112px; height: 112px; margin-bottom: 24px; }
+.avatar.initials { display: grid; place-items: center; font: 700 38px var(--mono); letter-spacing: -0.04em; color: var(--ink); }
+.link-page .handle { margin-top: 10px; font: 500 18px/1.4 var(--mono); letter-spacing: -0.03em; color: var(--quiet); }
+.link-page .place { margin-top: 4px; color: var(--ink); }
+.link-page .when { font: 600 clamp(18px, 1.8vw, 22px)/1.4 var(--mono); letter-spacing: -0.04em; color: var(--ink); }
+.when span { display: inline-block; }
+.facts, .links { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--soft); }
+.links { overflow-wrap: anywhere; }
+.links a, .maps-link a, .home-link a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
+.facts .going { color: var(--ink); font-weight: 600; }
+.link-page .about { color: var(--ink); overflow-wrap: anywhere; white-space: pre-line; }
+
+/* A race: the only page with colour. The time, the race as a disc of dots, then every split. */
+.run { --tone: var(--run); } .station { --tone: var(--station); } .roxzone { --tone: var(--rox); }
+.a-race .wrap { align-items: stretch; }
+.link-page section.race { max-width: none; display: grid; grid-template-columns: minmax(0, 34em) minmax(0, 1fr); gap: 0 clamp(40px, 7vw, 112px); align-items: start; }
+.race > * { grid-column: 1; }
+.race .race-disc { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 100px; justify-self: center; width: min(100%, 520px, 100vh - 140px); height: auto; }
+.race-disc path { fill: var(--tone); }
+.motion .race-disc path { animation: light-on 0.01s linear both; animation-delay: calc(200ms + var(--i) * 45ms); }
+.link-page .race h1 { font-size: clamp(22px, 2.3vw, 30px); line-height: 1.2; letter-spacing: -0.045em; }
+.who { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; }
+.who a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 4px; color: var(--quiet); }
+.link-page .finish { margin: 20px 0 0; font: 700 clamp(72px, 10.4vw, 136px)/0.95 var(--mono); letter-spacing: -0.075em; color: var(--time); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.link-page .date { margin-top: 16px; font: 500 16px/1.4 var(--mono); letter-spacing: -0.03em; color: var(--quiet); }
+.caption { margin: 22px 0 0; padding: 2px 0 2px 18px; border-left: 2px solid var(--line-strong); color: var(--ink); overflow-wrap: anywhere; white-space: pre-line; }
+.race-splits { margin-top: 36px; }
+.strip span { flex-basis: 0; min-width: 1.5px; background: var(--tone); }
+.strip span:first-child { border-radius: 8px 0 0 8px; } .strip span:last-child { border-radius: 0 8px 8px 0; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 9px; vertical-align: 0.06em; background: var(--tone); }
+.sections { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 20px 0 0; }
+.sections dt { font: 500 15px/1.4 var(--mono); letter-spacing: -0.03em; color: var(--soft); }
+.sections dd { margin: 2px 0 0; font: 700 26px/1.2 var(--mono); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.splits { width: 100%; margin: 32px 0 0; border-collapse: collapse; font: 500 16px/1.4 var(--mono); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.splits th, .splits td { padding: 10px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 500; }
+.splits thead th { border-top: 0; padding-top: 0; font-size: 14px; color: var(--quiet); }
+.splits tbody tr:first-child > * { border-top: 1.5px solid var(--ink); }
 .splits th:first-child { text-align: left; }
-.splits tbody th { color: var(--text); }
-.splits td:last-child { color: var(--muted); padding-left: 16px; }
-.splits .roxzone th { color: var(--muted); }
-.est { font-size: 12px; color: var(--faint); margin-right: 6px; }
-.credit { font-size: 14px; color: var(--faint) !important; }
-.handle { font-size: 18px; margin-bottom: 4px !important; }
-.place { color: var(--station) !important; }
-.when { font-size: 18px; font-weight: 650; color: var(--time) !important; }
-.facts { list-style: none; padding: 0; margin: 0 0 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.facts .going { color: var(--run); }
-.about { color: var(--text) !important; overflow-wrap: anywhere; white-space: pre-line; }
+.splits td:last-child { color: var(--quiet); padding-left: 20px; }
+.splits .roxzone th, .splits .roxzone td { color: var(--quiet); }
+.est { font-size: 13px; color: var(--quiet); margin-right: 8px; }
+.link-page .credit { margin-top: 24px; font-size: 15px; color: var(--quiet); }
 
 /* Gyms: where they are, and their name beside an Apple map once js/place.js finds it. */
-.avatar.pin { display: grid; place-items: center; color: var(--station); }
-.spot { margin: 0 0 14px; }
-.spot .place { margin-bottom: 8px !important; }
-.place-map { height: 180px; min-width: 200px; margin: 6px 0 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
-.maps-link { font-size: 15px; margin-bottom: 0 !important; }
-.maps-link a, .links a, .gym-line a { color: var(--station); }
-.links { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 4px 18px; overflow-wrap: anywhere; }
-.official { margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; }
-.official p:last-child { margin-bottom: 0; }
+.avatar.pin { display: grid; place-items: center; color: var(--ink); }
+.place-map { height: 200px; min-width: 200px; margin: 18px 0 0; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
+.link-page .maps-link { margin-top: 6px; }
+.official { margin: 24px 0 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.official .eyebrow { margin-bottom: 6px !important; }
+.link-page .official p:not(.eyebrow) { margin-top: 4px; }
 
 /* A verified coach's section on their profile. */
-.coach { margin: 18px 0; padding: 18px 0 4px; border-top: 1px solid var(--line); }
-.eyebrow.verified { color: var(--run) !important; }
-.check { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--run); color: #000; font-size: 12px; letter-spacing: 0; vertical-align: 0.05em; }
-.headline { font-size: 20px; font-weight: 650; color: var(--time) !important; overflow-wrap: anywhere; }
-.tags { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
-.tags li { margin: 0; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; color: var(--station); }
-.gym-line { color: var(--text) !important; margin-bottom: 6px !important; }
-.badge-text { font-size: 14px; color: var(--faint) !important; }
+.coach { margin: 28px 0 0; padding: 24px 0 0; border-top: 1px solid var(--line-strong); }
+.link-page .eyebrow.verified { color: var(--ink); }
+.check { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 9px; border-radius: 50%; background: var(--ink); color: #000; font: 700 12px var(--read); letter-spacing: 0; vertical-align: 0.06em; }
+.link-page .headline { margin-top: 0; font: 600 22px/1.3 var(--mono); letter-spacing: -0.045em; color: var(--ink); overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+.tags li { padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line-strong); font: 500 14px/1.5 var(--mono); letter-spacing: -0.03em; color: var(--ink); }
+.link-page .gym-line { color: var(--ink); }
+.link-page .badge-text { font-size: 15px; color: var(--quiet); }
+
+/* Smaller screens: the moon fades out before the words start, beside the photo if there is one. */
+@media (max-width: 900px) {
+  .hero.link-page .wrap { min-height: 0; padding-top: min(40vw, 320px); padding-bottom: 56px; }
+  .hero.link-page.has-face .wrap { padding-top: 32px; }
+  .hero.link-page.a-race .wrap { padding-top: 32px; }
+  .link-page .moon { --d: min(86vw, 640px); left: 52%; -webkit-mask: linear-gradient(#000 20%, transparent 44%); mask: linear-gradient(#000 20%, transparent 44%); }
+  .has-face .moon { left: 56%; --d: min(76vw, 420px); }
+  .link-page section.race { grid-template-columns: minmax(0, 34em); }
+  .race .race-disc { grid-column: 1; grid-row: auto; position: static; justify-self: start; width: min(100%, 420px); margin-top: 32px; }
+  .link-page .finish { font-size: clamp(64px, 22vw, 136px); }
+}

@@ -5,6 +5,12 @@
 // Gyms are shown by where they are, never by name: the name is Apple's, and may only be shown
 // beside an Apple map. With a MapKit JS token, js/place.js looks each gym up by its Apple place ID
 // and shows its name with a small Apple map; the page allows MapKit's hosts only then.
+//
+// The look is the app's and gloaton.com's: black, white and grey, with dots. Colour means a race, so
+// only a race's page has any: its time, and a disc of dots that is the race itself (disc()).
+// Everything else has the moon (js/moon.js).
+
+import { footer, header } from "./frame.js";
 
 // The hosts this site answers on: the one links have used since 1.x, and Gloaton's own. A page
 // points to the host it was asked on (canonical, og:url and og:image), so a link shared from
@@ -43,7 +49,7 @@ function initials(name) {
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://toolbox.marketingtools.apple.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 const mapkitCSP = "default-src 'self'; script-src 'self' https://cdn.apple-mapkit.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://toolbox.marketingtools.apple.com https://*.apple-mapkit.com; connect-src 'self' https://*.apple-mapkit.com; worker-src blob: https://*.apple-mapkit.com; child-src blob: https://*.apple-mapkit.com; frame-src https://*.apple-mapkit.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 
-function layout({ title, description, path, image, imageAlt, body, wide = false, mapkitToken = null, site = host, campaign = "link-other" }) {
+function layout({ title, description, path, image, imageAlt, body, look = "", moon = true, mapkitToken = null, site = host, campaign = "link-other" }) {
   const url = site + path;
   const maps = !!mapkitToken && body.includes("data-apple-place=");
   return `<!doctype html>
@@ -53,7 +59,7 @@ function layout({ title, description, path, image, imageAlt, body, wide = false,
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="${maps ? mapkitCSP : csp}">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#070b18">
+  <meta name="theme-color" content="#000000">
   <meta name="apple-itunes-app" content="app-id=6840206697, app-argument=${esc(host + path)}">
   <title>${esc(title)} · Gloaton</title>
   <meta name="description" content="${esc(description)}">
@@ -76,36 +82,25 @@ function layout({ title, description, path, image, imageAlt, body, wide = false,
   <link rel="stylesheet" href="/home.css">
   <link rel="stylesheet" href="/link.css">
   <script src="/js/site.js" defer></script>
-${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></script>\n` : ""}</head>
+${moon ? `  <script src="/js/moon.js" defer></script>\n` : ""}${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></script>\n` : ""}</head>
 <body>
-  <header class="nav">
-    <div class="wrap">
-      <a class="brand" href="https://gloaton.com/"><img src="/img/icon-256.png" alt="" width="32" height="32">Gloaton</a>
-      <nav class="nav-links" aria-label="Main"><a class="keep" href="https://gloaton.com/support">Support</a></nav>
-      <a class="pill" href="https://gloaton.com/#download" data-magnetic>Get the app</a>
-    </div>
-  </header>
+${header}
 
-  <main class="link-page">
-    <div class="link-card${wide ? " wide" : ""}">
+  <main class="hero link-page grain${look ? ` ${look}` : ""}" id="main" tabindex="-1">
+${moon ? `    <canvas class="moon" data-moon aria-hidden="true"></canvas>\n` : ""}    <div class="wrap">
 ${body}
       <div class="get">
-        <h2>Don't have Gloaton yet?</h2>
+        <h2>don't have Gloaton yet?</h2>
         <p>The fitness community for iPhone and Apple Watch: gyms, coaches, events and race splits. Free.</p>
         <div class="store">
-          <a class="store-badge" href="${esc(appStore(campaign))}"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="145" height="48"></a>
-          <span class="store-soon">Coming soon to the App Store</span>
+          <a class="store-badge" href="${esc(appStore(campaign))}"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/white/en-us" alt="Download on the App Store" width="169" height="56"></a>
+          <span class="store-soon">coming soon to the App Store</span>
         </div>
-      </div>
-
-      <div class="small-links">
-        <a href="https://gloaton.com/">Home</a>
-        <a href="https://gloaton.com/support">Support</a>
-        <a href="https://gloaton.com/privacy">Privacy Policy</a>
-        <a href="https://gloaton.com/terms">Community Terms</a>
       </div>
     </div>
   </main>
+
+${footer}
 </body>
 </html>
 `;
@@ -128,6 +123,30 @@ function joinSteps(what, tab, code) {
         <p>Or open this link on an iPhone that has Gloaton, and it opens the ${what} directly.</p>`;
 }
 
+// The race as a disc of dots, like the app's result card: each dot is a moment of it, read along rows
+// that rise 26° from the top, in the colour of the part it fell in. One path for each split, so
+// link.css can light them in order.
+function disc(splits) {
+  const total = splits.reduce((sum, s) => sum + (Number(s.seconds) || 0), 0);
+  if (!(total > 0)) return "";
+  const step = 0.104, cos = Math.cos((26 * Math.PI) / 180), sin = Math.sin((26 * Math.PI) / 180), dots = [];
+  for (let row = -12; row <= 12; row++) {
+    for (let i = -11; i <= 11; i++) {
+      const u = (i + (row % 2 ? 0.5 : 0)) * step, v = row * step * 0.9;
+      if (Math.hypot(u, v) <= 0.95) dots.push([100 + 100 * (u * cos + v * sin), 100 + 100 * (v * cos - u * sin)]);
+    }
+  }
+  const parts = splits.map(() => "");
+  let k = 0, end = Number(splits[0].seconds) || 0;
+  dots.forEach(([x, y], n) => {
+    const now = ((n + 0.5) / dots.length) * total;
+    while (now > end && k < splits.length - 1) end += Number(splits[++k].seconds) || 0;
+    parts[k] += `M${(x - 4.2).toFixed(1)} ${y.toFixed(1)}a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0-8.4 0`;
+  });
+  const paths = parts.map((d, i) => (d ? `<path class="${esc(splits[i].category)}" style="--i:${i}" d="${d}"/>` : "")).join("");
+  return `<svg class="race-disc" viewBox="0 0 200 200" aria-hidden="true">${paths}</svg>`;
+}
+
 function race(v, key, options) {
   const who = v.handle
     ? `${v.hasPhoto ? avatar(`/photo/u/${encodeURIComponent(v.handle)}.jpg`, v.name) : ""}<div><strong>${esc(v.name)}</strong> <a href="/u/${encodeURIComponent(v.handle)}">@${esc(v.handle)}</a></div>`
@@ -137,25 +156,30 @@ function race(v, key, options) {
     `<div class="${esc(s.category)}"><dt><span class="dot"></span>${esc(s.label)}</dt><dd>${esc(s.time)}</dd></div>`).join("");
   const rows = v.splits.map((s) =>
     `            <tr class="${esc(s.category)}"><th scope="row"><span class="dot"></span>${esc(s.name)}</th><td>${s.estimated ? `<span class="est">est.</span>` : ""}${esc(s.time)}</td><td>${esc(s.elapsed)}</td></tr>`).join("\n");
-  const body = `      <section>
-        <p class="eyebrow">${esc(v.title)}</p>
-        <div class="who">${who}</div>
-        <p class="finish">${esc(v.finish)}</p>
-        <p class="date">${esc(v.date)}${v.endedEarly ? ` · <span class="early">Ended early</span>` : ""}</p>
-${v.caption ? `        <blockquote class="caption">${esc(v.caption)}</blockquote>\n` : ""}${v.splits.length ? `        <div class="strip" aria-hidden="true">${strip}</div>
-        <dl class="sections">${sections}</dl>
-        <table class="splits">
-          <caption class="visually-hidden">Splits</caption>
-          <thead><tr><th scope="col">Split</th><th scope="col">Time</th><th scope="col">Total</th></tr></thead>
-          <tbody>
+  const body = `      <section class="race">
+        <div class="race-top">
+          <h1>${esc(v.title)}</h1>
+          <div class="who">${who}</div>
+          <p class="finish">${esc(v.finish)}</p>
+          <p class="date">${esc(v.date)}${v.endedEarly ? ` · <strong>Ended early</strong>` : ""}</p>
+${v.caption ? `          <blockquote class="caption">${esc(v.caption)}</blockquote>\n` : ""}        </div>
+${v.splits.length ? `        ${disc(v.splits)}
+        <div class="race-splits">
+          <div class="strip" aria-hidden="true">${strip}</div>
+          <dl class="sections">${sections}</dl>
+          <table class="splits">
+            <caption class="visually-hidden">Splits</caption>
+            <thead><tr><th scope="col">split</th><th scope="col">time</th><th scope="col">total</th></tr></thead>
+            <tbody>
 ${rows}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
 ` : ""}        <p class="credit">${esc(v.credit)}. Open this link on an iPhone that has Gloaton to see it in the app.</p>
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/r/${key}`, campaign: "link-race", image: `/og/r/${key}.png`,
-    imageAlt: `${v.name}: ${v.finish}, ${v.title}`, body, wide: true, ...options,
+    imageAlt: `${v.name}: ${v.finish}, ${v.title}`, body, look: "a-race", moon: false, ...options,
   });
 }
 
@@ -196,9 +220,13 @@ ${v.place ? `        <p class="place">${esc(v.place)}</p>\n` : ""}${coach}      
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/u/${key}`, campaign: "link-profile", image: `/og/u/${key}.png`,
-    imageAlt: v.coach ? `${v.name}, a coach on Gloaton` : `${v.name} on Gloaton`, body, ...options,
+    imageAlt: v.coach ? `${v.name}, a coach on Gloaton` : `${v.name} on Gloaton`, body, look: "has-face", ...options,
   });
 }
+
+// "Sat, Jan 9, 2027 · 8:00 AM – 9:30 AM PST": on a narrow screen it breaks between the day and the
+// time, not inside the time (link.css keeps each part on one line).
+const whenParts = (when) => String(when).split(" · ").map((part) => `<span>${esc(part)}</span>`).join(" · ");
 
 function event(v, key, options) {
   const facts = [v.place, `Hosted by ${v.host}`].filter(Boolean).map((f) => `<li>${esc(f)}</li>`).join("")
@@ -206,7 +234,7 @@ function event(v, key, options) {
   const body = `      <section>
         <p class="eyebrow${v.cancelled ? " cancelled" : ""}">${v.cancelled ? "Cancelled" : "Event invite"}</p>
         <h1>${esc(v.title)}</h1>
-        <p class="when">${esc(v.when)}</p>
+        <p class="when">${whenParts(v.when)}</p>
         <ul class="facts">${facts}</ul>
 ${v.cancelled ? "        <p>The host cancelled this event.</p>" : `${joinSteps("event", "Events", v.code)}
         <p>Where to meet is in the app.</p>`}
@@ -228,7 +256,7 @@ ${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/c/${key}`, campaign: "link-club", image: `/og/c/${key}.png`,
-    imageAlt: `${v.name}, a Gloaton club`, body, ...options,
+    imageAlt: `${v.name}, a Gloaton club`, body, look: "has-face", ...options,
   });
 }
 
@@ -260,7 +288,7 @@ ${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/g/${key}`, campaign: "link-gym", image: `/og/g/${key}.png`,
-    imageAlt: `${v.title}, on Gloaton`, body, ...options,
+    imageAlt: `${v.title}, on Gloaton`, body, look: "has-face", ...options,
   });
 }
 
