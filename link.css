@@ -30,6 +30,8 @@
 .link-page .place { margin-top: 4px; color: var(--ink); }
 .link-page .when { font: 600 clamp(18px, 1.8vw, 22px)/1.4 var(--mono); letter-spacing: -0.04em; color: var(--ink); }
 .when span { display: inline-block; }
+.link-page .beat { margin-top: 24px; font: 700 clamp(38px, 6vw, 60px)/1.1 var(--mono); letter-spacing: -0.055em; color: var(--ink); overflow-wrap: anywhere; }
+.beat span { display: block; margin-bottom: 6px; font: 500 16px/1.4 var(--mono); letter-spacing: -0.03em; color: var(--quiet); }
 .facts, .links { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--soft); }
 .links { overflow-wrap: anywhere; }
 .links a, .maps-link a, .home-link a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }

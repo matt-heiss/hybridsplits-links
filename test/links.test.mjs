@@ -72,7 +72,9 @@ test("keys are read as the app reads them", () => {
   assert.equal(cleanKey("c", "xoyz%20l234"), "X0YZ1234");
   assert.equal(cleanKey("e", "ABCDU345"), null);
   assert.equal(cleanKey("e", "%E0%A4%A"), null);
-  assert.equal(cleanKey("x", "anything"), null);
+  assert.equal(cleanKey("x", "7k2m-9qxr"), "7K2M9QXR");
+  assert.equal(cleanKey("x", "short"), null);
+  assert.equal(cleanKey("z", "anything"), null);
   assert.equal(cleanKey("g", gymId.toUpperCase()), gymId);
   assert.equal(cleanKey("g", "I1A2B3C4D5E6F7"), null);
   assert.equal(cleanKey("g", gymId + "0"), null);
@@ -160,17 +162,18 @@ test("images come through this site", async () => {
   assert.equal((await image(context({ kind: "r", file: "linkTokenAnne000000000.jpg" }), "photo")).status, 404, "races have no photo of their own");
   assert.equal((await image(context({ kind: "u", file: "anne_runs.gif" }), "og")).status, 404);
   assert.equal((await image(context({ kind: "x", file: "anne_runs.png" }), "og")).status, 404);
+  assert.equal((await image(context({ kind: "x", file: "7K2M9QXR.jpg" }), "photo")).status, 404, "nor do challenges");
 
   stub(() => Response.json({ error: "not_found" }, { status: 404 }));
   assert.equal((await image(context({ kind: "u", file: "p_b.png" }), "og")).status, 404);
 });
 
-test("the app opens gym and coach links", () => {
+test("the app opens gym, coach and challenge links", () => {
   const aasa = JSON.parse(readFileSync(new URL("../.well-known/apple-app-site-association", import.meta.url), "utf8"));
   const paths = aasa.applinks.details[0].components.map((c) => c["/"]);
-  assert.deepEqual(paths, ["/u/*", "/r/*", "/e/*", "/c/*", "/g/*", "/k/*"]);
+  assert.deepEqual(paths, ["/u/*", "/r/*", "/e/*", "/c/*", "/g/*", "/k/*", "/x/*"]);
   const routes = JSON.parse(readFileSync(new URL("../_routes.json", import.meta.url), "utf8"));
-  assert.ok(routes.include.includes("/g/*") && !routes.include.includes("/k/*"), "functions draw /g/; /k/ stays the static page");
+  assert.ok(routes.include.includes("/g/*") && routes.include.includes("/x/*") && !routes.include.includes("/k/*"), "functions draw /g/ and /x/; /k/ stays the static page");
 });
 
 test("a MapKit JS token is only used when it looks like one", () => {
@@ -380,4 +383,51 @@ test("every page has one h1, and the fallback page's header and footer match the
 test("an event's day and time each stay on one line, and are escaped", () => {
   const html = renderPage({ ...views.event, when: "Sat, Jan 9, 2027 · 8:00 AM – 9:30 AM <PST>" }, "ABCD2345");
   assert.ok(html.includes(`<p class="when"><span>Sat, Jan 9, 2027</span> · <span>8:00 AM – 9:30 AM &lt;PST&gt;</span></p>`));
+});
+
+// As the function's view.ts draws a challenge (2.6).
+const challenge = {
+  kind: "challenge", title: "December <b>Bench", goal: "Bench Press × 5", how: "The heaviest weight for the reps wins.",
+  note: "Use safety bars or a spotter for heavy sets.", host: "Anne & co", phase: "running",
+  startsAt: "2026-12-14T06:00:00Z", endsAt: "2026-12-21T05:59:00Z", when: "Ends Sun, Dec 20", peopleText: "2 people in it",
+  best: "110 kg × 5", whoCanJoin: null, code: "7K2M-9QXR", pageTitle: "December Bench",
+  summary: "A challenge from Anne: Bench Press × 5. Beat this: 110 kg × 5. Ends Sun, Dec 20. Join it in Gloaton.",
+};
+
+test("a challenge page has the number to beat, when it ends and the code", async () => {
+  stub(() => Response.json(challenge));
+  const res = await linkPage(context({}, {}, "https://go.gloaton.com"), "x", "7k2m-9qxr");
+  assert.equal(res.status, 200);
+  assert.deepEqual(Object.fromEntries(new URL(calls[0].url).searchParams), { kind: "x", key: "7K2M9QXR", format: "json" });
+  const html = await res.text();
+  assert.ok(html.includes("<h1>December &lt;b&gt;Bench</h1>") && !html.includes("<b>Bench"));
+  assert.ok(html.includes(`<p class="when">Bench Press × 5</p>`));
+  assert.ok(html.includes(`<p class="beat"><span>beat this</span> 110 kg × 5</p>`));
+  assert.ok(html.includes(`<li>Ends <time datetime="2026-12-21T05:59:00Z" data-day>Sun, Dec 20</time></li><li>From Anne &amp; co</li><li>2 people in it</li>`));
+  assert.ok(html.includes("Use safety bars or a spotter for heavy sets."));
+  assert.ok(html.includes(`<span class="code">7K2M-9QXR</span>`) && html.includes("Community › Challenges"));
+  assert.ok(html.includes(`<script src="/js/day.js" defer></script>`));
+  assert.ok(html.includes(`content="https://go.gloaton.com/og/x/7K2M9QXR.png"`));
+  assert.ok(html.includes("ct=link-challenge&amp;"));
+});
+
+test("a challenge page leaves out what it doesn't have", () => {
+  // Named after its goal, with no result yet, not started, and for a club.
+  const bare = renderPage({ ...challenge, title: "Fastest 1 km", goal: "Fastest 1 km", best: null, note: null, how: null, phase: "upcoming",
+                            when: "Starts Mon, Dec 14", whoCanJoin: "Only the club's members can join." }, "7K2M9QXR");
+  assert.equal(bare.match(/Fastest 1 km<\/(h1|p)>/g).length, 1, "the goal isn't said twice");
+  assert.ok(!bare.includes(`class="beat"`));
+  assert.ok(bare.includes(`<li>Starts <time datetime="2026-12-14T06:00:00Z" data-day>Mon, Dec 14</time></li>`));
+  assert.ok(bare.includes("Only the club&#39;s members can join."));
+  // Over: what won, and no way in.
+  const over = renderPage({ ...challenge, phase: "ended", when: "Ended Sun, Dec 20" }, "7K2M9QXR");
+  assert.ok(over.includes(`<span>the best</span> 110 kg × 5`) && over.includes("It's over."));
+  assert.ok(!over.includes(`class="code"`) && !over.includes("Enter Code"));
+});
+
+test("the fallback page explains a challenge's code", () => {
+  const page = readFileSync(new URL("../404.html", import.meta.url), "utf8");
+  assert.ok(page.includes(`id="challenge-code"`) && page.includes("Community › Challenges"));
+  const script = readFileSync(new URL("../js/link.js", import.meta.url), "utf8");
+  assert.ok(script.includes(`x: "link-challenge"`) && script.includes(`x: { id: "challenge", title: "Challenge" }`));
 });
