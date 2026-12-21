@@ -217,6 +217,66 @@ test("with a token, a gym page loads MapKit JS to show the name beside an Apple 
   }
 });
 
+// As the function's view.ts draws a gym that has our own name (from our gym list, or its managers').
+const named = {
+  ...gym, title: "Fortius <Fitness>", name: "Fortius <Fitness>", subtitle: "A gym in San Diego, CA", place: "San Diego, CA",
+  address: "3045 Rosecrans St, San Diego", point: { latitude: 32.7503, longitude: -117.2111 }, credit: "Gym data from Overture Maps",
+  placeId: null, mapsURL: null, pageTitle: "Fortius <Fitness>",
+  summary: "A gym in San Diego, CA. 42 members on Gloaton. Managed by the gym. See who trains at Fortius <Fitness>, its clubs and its leaderboard in Gloaton.",
+};
+
+test("a gym from our own list only: our name, its address and the list's credit, and nothing of Apple's", () => {
+  const html = renderPage(named, gymId);
+  assert.ok(html.includes(`<h1>Fortius &lt;Fitness&gt;</h1>`) && !html.includes("<Fitness>"));
+  assert.ok(html.includes(`<title>Fortius &lt;Fitness&gt; · Gloaton</title>`));
+  assert.ok(html.includes(`<meta property="og:title" content="Fortius &lt;Fitness&gt;">`));
+  assert.ok(html.includes(`<meta name="description" content="A gym in San Diego, CA. 42 members on Gloaton.`));
+  // The address, then the credit under it, then the facts.
+  const at = (text) => html.indexOf(text);
+  assert.ok(at(`<p class="place">3045 Rosecrans St, San Diego</p>`) > at("<h1>"));
+  assert.ok(at(`<p class="data-credit">Gym data from Overture Maps</p>`) > at(`<p class="place">`));
+  assert.ok(at(`<ul class="facts">`) > at(`class="data-credit"`));
+  // The page keeps our name: nothing for js/place.js to replace, and no Apple place to look up.
+  assert.ok(!html.includes("data-place-name") && !html.includes("data-place-title") && !html.includes("data-place-where"));
+  assert.ok(!html.includes("data-apple-place") && !html.includes("maps.apple.com") && !html.includes("Open in Apple Maps"));
+  assert.ok(html.includes(`<div class="spot" data-point="32.7503,-117.2111" data-gym-name="Fortius &lt;Fitness&gt;">`));
+  // Our point gets a pin on an Apple map, with a token.
+  assert.ok(html.includes(`<div class="place-map" hidden></div>`));
+  assert.ok(!html.includes("place.js") && html.includes(`script-src 'self';`));
+  const mapped = renderPage(named, gymId, { mapkitToken: token });
+  assert.ok(mapped.includes(`<script src="/js/place.js" data-token="${token}" defer></script>`));
+  assert.ok(mapped.includes("script-src 'self' https://cdn.apple-mapkit.com 'wasm-unsafe-eval'"));
+  // Without an address, the metro.
+  const noAddress = renderPage({ ...named, address: null }, gymId);
+  assert.ok(noAddress.includes(`<p class="place">San Diego, CA</p>`) && noAddress.includes(`class="data-credit"`));
+});
+
+test("a gym on Apple Maps with our name: our name, and Apple's map and link", () => {
+  const html = renderPage({ ...named, placeId: "I1A2B3C4D5E6F7", mapsURL: gym.mapsURL }, gymId, { mapkitToken: token });
+  assert.ok(html.includes(`<h1>Fortius &lt;Fitness&gt;</h1>`) && !html.includes("data-place-name"));
+  assert.ok(html.includes(`<div class="spot" data-apple-place="I1A2B3C4D5E6F7" data-point="32.7503,-117.2111" data-gym-name="Fortius &lt;Fitness&gt;">`));
+  assert.ok(html.includes(`<div class="place-map" hidden></div>`));
+  assert.ok(html.includes(`<a href="https://maps.apple.com/place?place-id=I1A2B3C4D5E6F7">Open in Apple Maps</a>`));
+  assert.ok(html.includes(`<script src="/js/place.js" data-token="${token}" defer></script>`));
+  // Named by its managers only: no address, point or credit, and Apple's map as before.
+  const managers = renderPage({ ...named, placeId: "I1A2B3C4D5E6F7", mapsURL: gym.mapsURL, address: null, point: null, credit: null }, gymId);
+  assert.ok(managers.includes(`<p class="place">San Diego, CA</p>`) && !managers.includes("data-credit") && !managers.includes("data-point"));
+  assert.ok(managers.includes(`data-apple-place="I1A2B3C4D5E6F7"`) && managers.includes("Open in Apple Maps"));
+});
+
+test("a gym with neither our name nor an Apple place says where it is, with no map", () => {
+  const html = renderPage({ ...gym, placeId: null, mapsURL: null, name: null, address: null, point: null, credit: null }, gymId, { mapkitToken: token });
+  assert.ok(html.includes(`<h1 data-place-name>A gym in Chicago, IL</h1>`));
+  assert.ok(!html.includes("place-map") && !html.includes("data-apple-place") && !html.includes("data-point"));
+  assert.ok(!html.includes("maps.apple.com") && !html.includes("place.js") && !html.includes("apple-mapkit"));
+  // A point without our name isn't drawn: there'd be nothing to call the pin.
+  const pointOnly = renderPage({ ...gym, placeId: null, mapsURL: null, point: { latitude: 1, longitude: 2 } }, gymId);
+  assert.ok(!pointOnly.includes("place-map"));
+  // A point that isn't two numbers isn't passed to the page.
+  const odd = renderPage({ ...named, point: { latitude: "1\"><script>", longitude: 2 } }, gymId);
+  assert.ok(!odd.includes("data-point") && !odd.includes("<script>"));
+});
+
 test("linkPage hands the site's token to the page", async () => {
   stub(() => Response.json(gym));
   const res = await linkPage(context({}, { MAPKIT_JS_TOKEN: token }), "g", gymId.toUpperCase());
@@ -241,6 +301,21 @@ test("a verified coach's profile has their section", () => {
   assert.ok(quiet.includes(`Coaches at <span data-place-name>their gym</span>`) && !quiet.includes("/g/"));
   const noGym = renderPage({ ...coach, coach: { ...coach.coach, gym: null, specialties: [] } }, "coach_kim", { mapkitToken: token });
   assert.ok(!noGym.includes("data-apple-place") && !noGym.includes("place.js") && !noGym.includes(`class="tags"`));
+  // Our name for their gym, when we have one; one that isn't on Apple Maps gets no Apple map or link.
+  const listed = renderPage({ ...coach, coach: { ...coach.coach, gym: { ...coach.coach.gym, placeId: null, mapsURL: null, name: "Fortius & Co" } } },
+                            "coach_kim", { mapkitToken: token });
+  assert.ok(listed.includes(`<p class="gym-line">Coaches at <a href="/g/${gymId}">Fortius &amp; Co</a></p>`));
+  assert.ok(!listed.includes("maps.apple.com") && !listed.includes("data-apple-place") && !listed.includes("place-map"));
+  assert.ok(!listed.includes("data-place-name") && !listed.includes("place.js"));
+  const both = renderPage({ ...coach, coach: { ...coach.coach, gym: { ...coach.coach.gym, name: "Fortius & Co" } } }, "coach_kim", { mapkitToken: token });
+  assert.ok(both.includes(`Coaches at <a href="/g/${gymId}">Fortius &amp; Co</a>`) && !both.includes("data-place-name"));
+  assert.ok(both.includes(`data-apple-place="I1A2B3C4D5E6F7" data-gym-name="Fortius &amp; Co"`));
+  assert.ok(both.includes(`<div class="place-map" hidden></div>`) && both.includes("Open in Apple Maps") && both.includes("place.js"));
+  // Neither: where it is, with no map or Apple link.
+  const neither = renderPage({ ...coach, coach: { ...coach.coach, gym: { ...coach.coach.gym, placeId: null, mapsURL: null, name: null } } },
+                             "coach_kim", { mapkitToken: token });
+  assert.ok(neither.includes(`Coaches at <a href="/g/${gymId}"><span data-place-name>a gym in Chicago, IL</span></a>`));
+  assert.ok(!neither.includes("maps.apple.com") && !neither.includes("place-map") && !neither.includes("place.js"));
   // Anyone else's profile is as it was.
   const plain = renderPage(views.profile, "anne_runs", { mapkitToken: token });
   assert.ok(!plain.includes(`class="coach"`) && plain.includes("to see their races and bests"));
@@ -330,6 +405,80 @@ test("place.js names the MapKit callback it defines", () => {
   const callback = text.match(/setAttribute\("data-callback", "([A-Za-z]+)"\)/)?.[1];
   assert.equal(callback, "gloatonPlaces");
   assert.ok(text.includes(`window.${callback} = function`));
+  // It finds the spots the pages draw: Apple's places and our own points, and keeps our names.
+  assert.ok(text.includes(`querySelectorAll("[data-apple-place], [data-point]")`));
+  assert.ok(text.includes(`getAttribute("data-gym-name")`));
+});
+
+test("place.js pins our own point when there's no Apple place, keeps our name, and shows Apple's only with its map", () => {
+  // A small stand-in for MapKit JS and the page, enough to run place.js's own steps.
+  const source = readFileSync(new URL("../js/place.js", import.meta.url), "utf8");
+  function el(attrs = {}, children = []) {
+    const node = {
+      attrs: { ...attrs }, hidden: attrs.hidden !== undefined, textContent: attrs.text ?? "", children,
+      getAttribute: (k) => (k in node.attrs ? node.attrs[k] : null), hasAttribute: (k) => k in node.attrs,
+      setAttribute: (k, v) => { node.attrs[k] = String(v); },
+      querySelector: (sel) => node.querySelectorAll(sel)[0] ?? null,
+      querySelectorAll: (sel) => children.filter((c) => (sel === ".place-map" ? c.attrs.class === "place-map" : sel.slice(1, -1) in c.attrs)),
+    };
+    return node;
+  }
+  function run(spots, places) {
+    const maps = [], appended = [];
+    const document = {
+      title: "page", currentScript: el({ "data-token": token }), head: { appendChild: (s) => appended.push(s) },
+      createElement: () => el(),
+      querySelectorAll: (sel) => (sel === "[data-apple-place], [data-point]"
+        ? spots.filter((s) => s.hasAttribute("data-apple-place") || s.hasAttribute("data-point")) : []),
+    };
+    const window = {};
+    const mapkit = {
+      init() {}, FeatureVisibility: { Hidden: "hidden" }, Map: function (box) { this.box = box; maps.push(this); this.addAnnotation = (a) => { this.pin = a; }; },
+      Coordinate: function (latitude, longitude) { this.latitude = latitude; this.longitude = longitude; },
+      CoordinateRegion: function (c) { this.center = c; }, CoordinateSpan: function () {},
+      MarkerAnnotation: function (c, o) { this.coordinate = c; this.title = o.title; },
+      PlaceLookup: function () { this.getPlace = (id, done) => { if (places[id]) done(null, places[id]); else done(new Error("none")); }; },
+    };
+    new Function("document", "window", "mapkit", source)(document, window, mapkit);
+    assert.equal(appended[0].getAttribute("data-callback"), "gloatonPlaces");
+    window.gloatonPlaces();
+    return { maps, document };
+  }
+  const box = () => el({ class: "place-map", hidden: "" });
+
+  // Ours only: a pin at our point, called by our name.
+  const ours = el({ "data-point": "32.7503,-117.2111", "data-gym-name": "Fortius Fitness" }, [box()]);
+  let { maps } = run([ours], {});
+  assert.equal(maps.length, 1);
+  assert.deepEqual([maps[0].pin.coordinate.latitude, maps[0].pin.coordinate.longitude, maps[0].pin.title], [32.7503, -117.2111, "Fortius Fitness"]);
+  assert.equal(maps[0].box.hidden, false);
+
+  // On Apple Maps with our name: Apple's map, our name on the pin, and our name stays on the page.
+  const h1 = el({ text: "Fortius Fitness" });
+  const both = el({ "data-apple-place": "IAPPLE", "data-point": "1,2", "data-gym-name": "Fortius Fitness" }, [h1, box()]);
+  ({ maps } = run([both], { IAPPLE: { name: "Apple's Name", coordinate: { latitude: 5, longitude: 6 } } }));
+  assert.deepEqual([maps[0].pin.coordinate.latitude, maps[0].pin.title], [5, "Fortius Fitness"]);
+  assert.equal(h1.textContent, "Fortius Fitness");
+  // And if Apple can't find it, our point.
+  ({ maps } = run([el({ "data-apple-place": "IGONE", "data-point": "1,2", "data-gym-name": "Fortius Fitness" }, [box()])], {}));
+  assert.deepEqual([maps[0].pin.coordinate.latitude, maps[0].pin.title], [1, "Fortius Fitness"]);
+
+  // No name of ours: Apple's name, with its map, as before.
+  const name = el({ "data-place-name": "", text: "A gym in Chicago, IL" }), where = el({ "data-place-where": "", hidden: "" });
+  const apple = el({ "data-apple-place": "IAPPLE", "data-place-title": "" }, [name, where, box()]);
+  const page = run([apple], { IAPPLE: { name: "West Loop Strength", coordinate: { latitude: 5, longitude: 6 } } });
+  assert.equal(page.maps[0].pin.title, "West Loop Strength");
+  assert.equal(name.textContent, "West Loop Strength");
+  assert.equal(where.hidden, false);
+  assert.equal(page.document.title, "West Loop Strength · Gloaton");
+  // Not found: nothing changes, and no map.
+  const lost = el({ "data-place-name": "", text: "A gym in Chicago, IL" });
+  ({ maps } = run([el({ "data-apple-place": "IGONE" }, [lost, box()])], {}));
+  assert.equal(maps.length, 0);
+  assert.equal(lost.textContent, "A gym in Chicago, IL");
+  // A point that isn't one, or one without our name, draws nothing.
+  ({ maps } = run([el({ "data-point": "91,0", "data-gym-name": "X" }, [box()]), el({ "data-point": "1,2" }, [box()])], {}));
+  assert.equal(maps.length, 0);
 });
 
 test("each drawn page's App Store badge is a campaign link for its kind of page", () => {
@@ -371,7 +520,7 @@ test("only a race's page has colour: its disc has every part, in order, and no m
 
 test("every page has one h1, and the fallback page's header and footer match the drawn pages'", () => {
   for (const [v, key] of [[race, "linkTokenAnne000000000"], [views.profile, "anne_runs"], [views.event, "ABCD2345"],
-                          [views.club, "MMMM7777"], [gym, gymId], [coach, "coach_kim"]]) {
+                          [views.club, "MMMM7777"], [gym, gymId], [named, gymId], [coach, "coach_kim"]]) {
     const html = renderPage(v, key);
     assert.equal(html.match(/<h1[ >]/g).length, 1, v.kind);
     assert.ok(html.includes(header) && html.includes(footer), v.kind);
