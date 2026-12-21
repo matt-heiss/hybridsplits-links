@@ -2,9 +2,12 @@
 // view.ts in the hyrox_tracker repo). Pure functions, so `node --test` runs test/ against them.
 // Every value from the function is escaped; nothing here runs in the browser.
 //
-// Gyms are shown by where they are, never by name: the name is Apple's, and may only be shown
-// beside an Apple map. With a MapKit JS token, js/place.js looks each gym up by its Apple place ID
-// and shows its name with a small Apple map; the page allows MapKit's hosts only then.
+// A gym is shown by name only when the name is ours: its managers', or our own gym list's (Overture
+// Maps' open data), with its address and "Gym data from Overture Maps". Apple's names may only be
+// shown beside an Apple map, so a gym we have no name for is shown by where it is, and with a MapKit
+// JS token js/place.js looks it up by its Apple place ID and shows Apple's name with a small Apple
+// map. A gym with our name keeps it, on Apple's map when it has an Apple place ID, else with a pin at
+// our own point. The page allows MapKit's hosts only when there's a map to draw.
 //
 // The look is the app's and gloaton.com's: black, white and grey, with dots. Colour means a race, so
 // only a race's page has any: its time, and a disc of dots that is the race itself (disc()).
@@ -51,7 +54,7 @@ const mapkitCSP = "default-src 'self'; script-src 'self' https://cdn.apple-mapki
 
 function layout({ title, description, path, image, imageAlt, body, look = "", moon = true, mapkitToken = null, site = host, campaign = "link-other", script = null }) {
   const url = site + path;
-  const maps = !!mapkitToken && body.includes("data-apple-place=");
+  const maps = !!mapkitToken && (body.includes("data-apple-place=") || body.includes("data-point="));
   return `<!doctype html>
 <html lang="en" data-store="live">
 <head>
@@ -183,15 +186,26 @@ ${rows}
   });
 }
 
-// Where a gym is, and its name once js/place.js finds it beside an Apple map. `name` is the
-// element the name goes into; `where` what it says until then.
+// What a gym's spot carries for js/place.js: Apple's place ID, to show Apple's map (and Apple's
+// name, when we have none); our point, for a pin when it isn't on Apple Maps; and our name, which
+// the page keeps. A gym that isn't on Apple Maps has no place ID or Apple Maps link.
+function spotData(gym) {
+  const point = gym.point && Number.isFinite(gym.point.latitude) && Number.isFinite(gym.point.longitude)
+    ? ` data-point="${esc(`${gym.point.latitude},${gym.point.longitude}`)}"` : "";
+  return (gym.placeId ? ` data-apple-place="${esc(gym.placeId)}"` : "") + point + (gym.name ? ` data-gym-name="${esc(gym.name)}"` : "");
+}
+
+const mapBox = `<div class="place-map" hidden></div>`;
+const mapsLink = (gym) => (gym.mapsURL ? `<p class="maps-link"><a href="${esc(gym.mapsURL)}">Open in Apple Maps</a></p>` : "");
+const lines = (parts) => parts.filter(Boolean).map((part) => `          ${part}\n`).join("");
+
+// A coach's gym: our name for it, or where it is and Apple's name once js/place.js finds it beside
+// an Apple map. `name` is the element the name goes into; `where` what it says until then. Only
+// Apple's place gets a map here: the function doesn't send a coach's gym's point.
 function placeSpot(gym, { name, where, link = null }) {
-  const label = `<span data-place-name>${esc(where)}</span>`;
-  return `<div class="spot" data-apple-place="${esc(gym.placeId)}">
-          ${name.replace("%s", () => (link ? `<a href="${esc(link)}">${label}</a>` : label))}
-          <div class="place-map" hidden></div>
-          <p class="maps-link"><a href="${esc(gym.mapsURL)}">Open in Apple Maps</a></p>
-        </div>`;
+  const label = gym.name ? esc(gym.name) : `<span data-place-name>${esc(where)}</span>`;
+  return `<div class="spot"${spotData(gym)}>
+${lines([name.replace("%s", () => (link ? `<a href="${esc(link)}">${label}</a>` : label)), gym.placeId ? mapBox : "", mapsLink(gym)])}        </div>`;
 }
 
 function coachSection(c) {
@@ -300,14 +314,18 @@ function gym(v, key, options) {
           <p>Join it from the gym's page in the app.</p>
         </div>
 ` : "";
+  // With our name: it, then its address (or the metro) and the list's credit, shown straight away.
+  // Without: where the gym is, until js/place.js finds Apple's name beside Apple's map. A map box
+  // only when there's something to put on it: Apple's place, or our point for a gym with our name.
+  const spot = v.name
+    ? [`<h1>${esc(v.name)}</h1>`, v.address || v.place ? `<p class="place">${esc(v.address || v.place)}</p>` : "",
+       v.credit ? `<p class="data-credit">${esc(v.credit)}</p>` : ""]
+    : [`<h1 data-place-name>${esc(v.title)}</h1>`, v.place ? `<p class="place" data-place-where hidden>${esc(v.place)}</p>` : ""];
   const body = `      <section>
         <div class="avatar big pin" aria-hidden="true">${pinIcon}</div>
         <p class="eyebrow">Gym</p>
-        <div class="spot" data-apple-place="${esc(v.placeId)}" data-place-title>
-          <h1 data-place-name>${esc(v.title)}</h1>
-${v.place ? `          <p class="place" data-place-where hidden>${esc(v.place)}</p>\n` : ""}${facts ? `          <ul class="facts">${facts}</ul>\n` : ""}          <div class="place-map" hidden></div>
-          <p class="maps-link"><a href="${esc(v.mapsURL)}">Open in Apple Maps</a></p>
-        </div>
+        <div class="spot"${spotData(v)}${v.name ? "" : " data-place-title"}>
+${lines([...spot, facts ? `<ul class="facts">${facts}</ul>` : "", v.placeId || (v.name && v.point) ? mapBox : "", mapsLink(v)])}        </div>
 ${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${links ? `        <ul class="links">${links}</ul>\n` : ""}${club}        <p>Open this link on an iPhone that has Gloaton to see who trains here, its clubs, events and leaderboard, and to add it to your gyms.</p>
         <p>Or find it in the app: <strong>Community › Gyms</strong>, then search for it by name.</p>
       </section>`;

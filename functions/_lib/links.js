@@ -10,11 +10,13 @@
 // trains at a gym, or whose the number to beat is in a challenge). It returns no ids or storage paths: images and photos come through /og/ and
 // /photo/ here, so pages only load from this site.
 //
-// A gym's name is Apple's (Map Data), which may only be shown beside an Apple map and isn't stored
-// anywhere: pages show the gym's metro, and js/place.js looks the name up with MapKit JS and shows
-// it beside an Apple map. That needs a MapKit JS token, set as the Pages variable MAPKIT_JS_TOKEN
-// (made in the Apple Developer account, restricted to this domain). Without one, pages say where the
-// gym is and link to it in Apple Maps.
+// A gym's name is shown straight away when it's ours (its managers', or our own gym list's from
+// Overture Maps), with its address and the list's credit. Otherwise the name is Apple's (Map Data),
+// which may only be shown beside an Apple map and isn't stored anywhere: pages show the gym's metro,
+// and js/place.js looks the name up with MapKit JS and shows it beside an Apple map. Maps need a
+// MapKit JS token, set as the Pages variable MAPKIT_JS_TOKEN (made in the Apple Developer account,
+// restricted to this domain). Without one, pages show no map, and link a gym that's on Apple Maps
+// to it there. A gym that isn't on Apple Maps never gets an Apple Maps link.
 
 import { renderPage } from "./render.js";
 

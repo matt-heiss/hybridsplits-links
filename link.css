@@ -69,8 +69,10 @@
 .est { font-size: 13px; color: var(--quiet); margin-right: 8px; }
 .link-page .credit { margin-top: 24px; font-size: 15px; color: var(--quiet); }
 
-/* Gyms: where they are, and their name beside an Apple map once js/place.js finds it. */
+/* Gyms: our name and address with the list's credit, or where they are and Apple's name beside an
+   Apple map once js/place.js finds it. */
 .avatar.pin { display: grid; place-items: center; color: var(--ink); }
+.link-page .data-credit { margin-top: 4px; font-size: 14px; color: var(--quiet); }
 .place-map { height: 200px; min-width: 200px; margin: 18px 0 0; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
 .link-page .maps-link { margin-top: 6px; }
 .official { margin: 24px 0 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
