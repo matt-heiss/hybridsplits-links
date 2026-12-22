@@ -289,6 +289,7 @@ const pinIcon = `<svg viewBox="-60 -80 120 150" width="52" height="64" aria-hidd
 
 function gym(v, key, options) {
   const links = [
+    v.booking ? `<li><a href="${esc(v.booking.url)}" rel="nofollow ugc noopener">Book a class on ${esc(v.booking.label)}</a></li>` : "",
     v.website ? `<li><a href="${esc(v.website.url)}" rel="nofollow ugc noopener">${esc(v.website.label)}</a></li>` : "",
     v.instagram ? `<li><a href="${esc(v.instagram.url)}" rel="nofollow ugc noopener">${esc(v.instagram.label)}</a></li>` : "",
   ].join("");
