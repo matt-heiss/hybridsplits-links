@@ -47,6 +47,7 @@ const gym = {
   kind: "gym", title: "A gym in Chicago, IL", placeId: "I1A2B3C4D5E6F7", place: "Chicago, IL",
   mapsURL: "https://maps.apple.com/place?place-id=I1A2B3C4D5E6F7", members: 42, membersText: "42 members", managed: true,
   description: "Sleds <b>and</b> rowers.", website: { url: "https://westloop.example.com/", label: "westloop.example.com" },
+  booking: { url: "https://book.example.com/ws?a=1&b=2", label: "book.example.com" },
   instagram: { url: "https://www.instagram.com/westloopfit/", label: "@westloopfit" },
   officialClub: { name: "West Loop Sleds", membersText: "9 members" },
   pageTitle: "A gym in Chicago, IL", summary: "42 members on Gloaton. Managed by the gym.",
@@ -194,13 +195,14 @@ test("a gym page says where the gym is, and never names it itself", () => {
   assert.ok(html.includes(`<li>42 members</li><li>Managed by the gym</li>`));
   assert.ok(html.includes("Sleds &lt;b&gt;and&lt;/b&gt; rowers.") && !html.includes("<b>and</b>"));
   assert.ok(html.includes(`<a href="https://westloop.example.com/" rel="nofollow ugc noopener">westloop.example.com</a>`));
+  assert.ok(html.includes(`<a href="https://book.example.com/ws?a=1&amp;b=2" rel="nofollow ugc noopener">Book a class on book.example.com</a>`));
   assert.ok(html.includes(`<a href="https://www.instagram.com/westloopfit/" rel="nofollow ugc noopener">@westloopfit</a>`));
   assert.ok(html.includes(`<strong>West Loop Sleds</strong> · 9 members`));
   assert.ok(html.includes("Community › Gyms"));
   // Without a token: no MapKit, and the usual policy.
   assert.ok(!html.includes("place.js") && !html.includes("apple-mapkit"));
   assert.ok(html.includes(`script-src 'self';`));
-  const bare = renderPage({ ...gym, members: 0, managed: false, website: null, instagram: null, officialClub: null, description: null }, gymId);
+  const bare = renderPage({ ...gym, members: 0, managed: false, website: null, booking: undefined, instagram: null, officialClub: null, description: null }, gymId);
   assert.ok(!bare.includes(`class="facts"`) && !bare.includes(`class="links"`) && !bare.includes(`class="official"`));
 });
 
