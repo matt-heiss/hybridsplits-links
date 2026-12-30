@@ -2,7 +2,7 @@
 <!-- Served for every path without a file: pages that don't exist, and shared links (/u/, /r/, /e/,
      /c/, /g/, /x/) opened without the app that functions/ can't draw a page for (a Connections-only race,
      someone not on public leaderboards, a code that doesn't exist, a gym nobody lists yet), /k/ (a
-     coach's code, which never has a drawn page), or while the site is still on GitHub Pages.
+     coach's code) and /s/ (a session), which never have a drawn page, or while the site is still on GitHub Pages.
      data-store works as in index.html. -->
 <html lang="en" data-store="live">
 <head>
@@ -89,6 +89,18 @@
         <p>Coaching is for people 18 or older.</p>
       </section>
 
+      <!-- Shown for /s/1: a session. It's inside the link, after the #, and never shown here: anyone can write one. -->
+      <section id="session" hidden>
+        <h1>a session for you.</h1>
+        <p>Open this link on an iPhone that has Gloaton to see it and add it to your own sessions. Its steps are in the message it came with too.</p>
+        <p>If it opens here instead, copy the whole message. Then, in <strong>Gloaton</strong>:</p>
+        <ol>
+          <li>Go to <strong>Training › Sessions</strong>.</li>
+          <li>Tap <strong>New Session</strong>, then <strong>From a Photo or Text</strong>.</li>
+          <li>Paste the message.</li>
+        </ol>
+      </section>
+
       <!-- Shown for /g/<id>: a gym's page. -->
       <section id="gym" hidden>
         <h1>a gym on Gloaton.</h1>
@@ -115,7 +127,7 @@
       <!-- Shown for anything else. -->
       <section id="generic">
         <h1>nothing here.</h1>
-        <p>The link may be mistyped, or the page has moved. Links to profiles, races, events, clubs, gyms, coaches and challenges open in the Gloaton app on iPhone.</p>
+        <p>The link may be mistyped, or the page has moved. Links to profiles, races, events, clubs, gyms, coaches, challenges and sessions open in the Gloaton app on iPhone.</p>
         <p class="home-link"><a href="https://gloaton.com/">Go to the Gloaton home page</a></p>
       </section>
 
