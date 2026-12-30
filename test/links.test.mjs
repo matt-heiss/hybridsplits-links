@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { api, cleanKey, image, linkPage, mapkitToken } from "../functions/_lib/links.js";
 import { footer, header } from "../functions/_lib/frame.js";
 import { esc, host, hosts, renderPage, siteFor } from "../functions/_lib/render.js";
@@ -456,5 +457,44 @@ test("a cancelled event and a finished challenge have nothing to open the link a
   for (const v of [{ ...views.event, cancelled: true }, { ...challenge, phase: "ended" }]) {
     const html = renderPage(v, "abcd2345");
     assert.ok(html.includes(`class="store-badge"`) && !html.includes("Open this link again") && !html.includes("link not opening"), v.kind);
+  }
+});
+
+// 404.html after js/link.js has run at an address: what's shown of the parts it can show, and the code.
+function fallbackAt(path) {
+  const page = readFileSync(new URL("../404.html", import.meta.url), "utf8");
+  const parts = [...page.matchAll(/<(?:section|p|span|h1)\b([^>]*)>/g)].map(([, attributes]) => ({
+    id: attributes.match(/\bid="([^"]+)"/)?.[1], for: attributes.match(/data-for="([^"]+)"/)?.[1].split(" ") ?? [],
+    hidden: / hidden\b/.test(attributes), textContent: null,
+  }));
+  const document = {
+    getElementById: (id) => parts.find((part) => part.id === id),
+    querySelectorAll: (query) => (query.startsWith("[data-for") ? parts.filter((part) => part.for.includes(query.match(/"(.+)"/)[1])) : []),
+  };
+  runInNewContext(readFileSync(new URL("../js/link.js", import.meta.url), "utf8"), { document, location: { pathname: path } });
+  return { page, parts, shown: parts.filter((part) => !part.hidden) };
+}
+
+test("the fallback page has the drawn pages' order, and shows each kind of link its own words", () => {
+  const { page } = fallbackAt("/");
+  const order = [`id="coach"`, `id="race"`, ">new to Gloaton?<", `class="store-badge"`, "Open this link again", "On a computer or another phone?", "link not opening the app?"];
+  const places = order.map((part) => page.indexOf(part));
+  assert.ok(places.every((at, i) => at > (places[i - 1] ?? 0)), String(places));
+  assert.ok(!page.includes("iPhone that has Gloaton"));
+  for (const [path, id, code] of [
+    ["/e/ABCD2345", "event", "ABCD-2345"], ["/c/ABCD2345", "club", "ABCD-2345"], ["/x/ABCD2345", "challenge", "ABCD-2345"], ["/k/abcd2345", "coach", "ABCD-2345"],
+    [`/g/${gymId}`, "gym"], ["/u/anne_runs", "profile"], ["/r/linkTokenAnne000000000", "race"],
+  ]) {
+    const { parts, shown } = fallbackAt(path);
+    assert.ok(shown.some((part) => part.id === id) && !shown.some((part) => part.id === "generic"), path);
+    // What the link does, the line for other devices, and for all but a profile and a race what to do in the app.
+    assert.equal(shown.filter((part) => part.for.length).length, code || id === "gym" ? 4 : 3, path);
+    assert.ok(shown.every((part) => !part.for.length || part.for.includes(id)), path);
+    if (code) assert.equal(parts.find((part) => part.id === `${id}-code`).textContent, code);
+  }
+  // Nothing to open the link again for.
+  for (const path of ["/", "/k/x", "/nothing/here"]) {
+    const { shown } = fallbackAt(path);
+    assert.ok(shown.some((part) => part.id === "generic") && !shown.some((part) => part.for.length), path);
   }
 });

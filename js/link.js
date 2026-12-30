@@ -17,6 +17,8 @@
   function show(id) {
     document.getElementById("generic").hidden = true;
     document.getElementById(id).hidden = false;
+    // What opening the link again does, and the code: below the App Store button.
+    document.querySelectorAll('[data-for~="' + id + '"]').forEach(function (el) { el.hidden = false; });
   }
   // An invite code as the app shows it: 8 characters read as ABCD-EFGH.
   function inviteCode(text) {

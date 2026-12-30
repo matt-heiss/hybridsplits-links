@@ -36,80 +36,49 @@
   <main class="hero link-page grain" id="main" tabindex="-1">
     <canvas class="moon" data-moon aria-hidden="true"></canvas>
     <div class="wrap">
+      <!-- What was shared comes first, then how to get the app, then to open the link again, and a code to
+           type last, as on the pages functions/ draws. js/link.js shows the section with the link's id, and
+           everything that names it in data-for. -->
       <!-- Shown for /e/<code>: an event invite. -->
       <section id="event" hidden>
         <h1>you're invited.</h1>
-        <p>Join the event in the Gloaton iPhone app with this code:</p>
-        <span class="code" id="event-code"></span>
-        <ol>
-          <li>Open <strong>Gloaton</strong>.</li>
-          <li>Go to <strong>Community › Events</strong>.</li>
-          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
-        </ol>
-        <p>Or open this link on an iPhone that has Gloaton, and it opens the event directly.</p>
+        <p>The day, the time and where to meet are in the app.</p>
       </section>
 
       <!-- Shown for /c/<code>: a club invite. -->
       <section id="club" hidden>
         <h1>you're invited to a club.</h1>
-        <p>Join it in the Gloaton iPhone app with this code:</p>
-        <span class="code" id="club-code"></span>
-        <ol>
-          <li>Open <strong>Gloaton</strong>.</li>
-          <li>Go to <strong>Community › Clubs</strong>.</li>
-          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
-        </ol>
-        <p>Or open this link on an iPhone that has Gloaton, and it opens the club directly.</p>
+        <p>See the club and join it in the app.</p>
       </section>
 
       <!-- Shown for /x/<code>: a challenge's invite. -->
       <section id="challenge" hidden>
         <h1>you're challenged.</h1>
-        <p>See it and join in the Gloaton iPhone app with this code:</p>
-        <span class="code" id="challenge-code"></span>
-        <ol>
-          <li>Open <strong>Gloaton</strong>.</li>
-          <li>Go to <strong>Community › Challenges</strong>.</li>
-          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
-        </ol>
-        <p>Or open this link on an iPhone that has Gloaton, and it opens the challenge directly.</p>
+        <p>You'll see the challenge in the app before you join it.</p>
       </section>
 
       <!-- Shown for /k/<code>: a coach's code. -->
       <section id="coach" hidden>
         <h1>a coach invited you.</h1>
-        <p>Start coaching with them in the Gloaton iPhone app with this code:</p>
-        <span class="code" id="coach-code"></span>
-        <ol>
-          <li>Open <strong>Gloaton</strong>.</li>
-          <li>Go to <strong>Community › Coaching</strong>.</li>
-          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
-        </ol>
-        <p>Or open this link on an iPhone that has Gloaton to see the coach's card, and exactly what they'll see, before you start.</p>
-        <p>Coaching is for people 18 or older.</p>
+        <p>The app shows you who they are, and exactly what they'll see, before you start. Coaching is for people 18 or older.</p>
       </section>
 
       <!-- Shown for /g/<id>: a gym's page. -->
       <section id="gym" hidden>
         <h1>a gym on Gloaton.</h1>
-        <p>Open this link on an iPhone that has Gloaton to see the gym's page: who trains there, its clubs, events and leaderboard.</p>
-        <ol>
-          <li>Open <strong>Gloaton</strong>.</li>
-          <li>Go to <strong>Community › Gyms</strong>.</li>
-          <li>Search for the gym by name.</li>
-        </ol>
+        <p>Who trains there, its clubs, events and leaderboard are in the app.</p>
       </section>
 
       <!-- Shown for /u/<handle>: a profile. -->
       <section id="profile" hidden>
         <h1 id="profile-title">a Gloaton profile.</h1>
-        <p>Open this link on an iPhone that has Gloaton to see their profile.</p>
+        <p>Their profile is in the app.</p>
       </section>
 
       <!-- Shown for /r/<token>: a shared race. -->
       <section id="race" hidden>
         <h1>a shared race.</h1>
-        <p>Open this link on an iPhone that has Gloaton to see the race and its splits.</p>
+        <p>The race and its splits are in the app.</p>
       </section>
 
       <!-- Shown for anything else. -->
@@ -120,13 +89,72 @@
       </section>
 
       <div class="get">
-        <h2>don't have Gloaton yet?</h2>
-        <p>The fitness community for iPhone and Apple Watch: gyms, coaches, events and race splits. Free.</p>
+        <h2>new to Gloaton?</h2>
+        <p>It's the fitness community for iPhone and Apple Watch: gyms, coaches, events and race splits. Free.</p>
         <div class="store">
           <a class="store-badge" href="https://apps.apple.com/app/apple-store/id6840206697?pt=129833012&amp;ct=link-other&amp;mt=8"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/white/en-us" alt="Download on the App Store" width="169" height="56"></a>
           <span class="store-soon">coming soon to the App Store</span>
         </div>
+        <p data-for="event club challenge coach gym profile race" hidden><strong>Got it? Open this link again</strong>
+          <span data-for="event" hidden>and it opens the event.</span>
+          <span data-for="club" hidden>and it opens the club.</span>
+          <span data-for="challenge" hidden>and it opens the challenge.</span>
+          <span data-for="coach" hidden>and it opens the coach's card.</span>
+          <span data-for="gym" hidden>and it opens the gym's page.</span>
+          <span data-for="profile" hidden>to see their profile.</span>
+          <span data-for="race" hidden>to see the race and its splits.</span>
+        </p>
+        <p class="elsewhere" data-for="event club challenge coach gym profile race" hidden>On a computer or another phone? Gloaton is on iPhone and Apple Watch, so open this link on an iPhone.</p>
       </div>
+
+      <section class="by-code" data-for="event" hidden>
+        <h2>link not opening the app?</h2>
+        <p>Type this code in Gloaton instead:</p>
+        <span class="code" id="event-code"></span>
+        <ol>
+          <li>Open <strong>Gloaton</strong>.</li>
+          <li>Go to <strong>Community › Events</strong>.</li>
+          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
+        </ol>
+      </section>
+
+      <section class="by-code" data-for="club" hidden>
+        <h2>link not opening the app?</h2>
+        <p>Type this code in Gloaton instead:</p>
+        <span class="code" id="club-code"></span>
+        <ol>
+          <li>Open <strong>Gloaton</strong>.</li>
+          <li>Go to <strong>Community › Clubs</strong>.</li>
+          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
+        </ol>
+      </section>
+
+      <section class="by-code" data-for="challenge" hidden>
+        <h2>link not opening the app?</h2>
+        <p>Type this code in Gloaton instead:</p>
+        <span class="code" id="challenge-code"></span>
+        <ol>
+          <li>Open <strong>Gloaton</strong>.</li>
+          <li>Go to <strong>Community › Challenges</strong>.</li>
+          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
+        </ol>
+      </section>
+
+      <section class="by-code" data-for="coach" hidden>
+        <h2>link not opening the app?</h2>
+        <p>Type this code in Gloaton instead:</p>
+        <span class="code" id="coach-code"></span>
+        <ol>
+          <li>Open <strong>Gloaton</strong>.</li>
+          <li>Go to <strong>Community › Coaching</strong>.</li>
+          <li>Tap <strong>Enter Code</strong> and type the code above.</li>
+        </ol>
+      </section>
+
+      <section class="by-code" data-for="gym" hidden>
+        <h2>link not opening the app?</h2>
+        <p>In Gloaton, go to <strong>Community › Gyms</strong> and search for it by name.</p>
+      </section>
     </div>
   </main>
 
