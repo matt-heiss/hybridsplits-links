@@ -310,7 +310,7 @@ test("pages say Gloaton, and gym pages say to add it to your gyms", () => {
     const html = renderPage(v, key, { site: "https://go.gloaton.com/x" });
     assert.ok(!/hybrid ?splits/i.test(html.replaceAll("go.hybridsplits.gloaton.com", "")), v.kind);
     assert.ok(html.includes(`<meta property="og:site_name" content="Gloaton">`), v.kind);
-    assert.ok(html.includes(`<h2>don't have Gloaton yet?</h2>`), v.kind);
+    assert.ok(html.includes("<h2>new to Gloaton?</h2>"), v.kind);
   }
   const html = renderPage(gym, gymId);
   assert.ok(html.includes("its clubs, events and leaderboard, and to add it to your gyms.</p>"));
@@ -432,4 +432,29 @@ test("the fallback page explains a challenge's code", () => {
   assert.ok(page.includes(`id="challenge-code"`) && page.includes("Community › Challenges"));
   const script = readFileSync(new URL("../js/link.js", import.meta.url), "utf8");
   assert.ok(script.includes(`x: "link-challenge"`) && script.includes(`x: { id: "challenge", title: "Challenge" }`));
+});
+
+test("getting the app comes first, then opening the link again, then the code", () => {
+  const challenged = { ...challenge, whoCanJoin: "For members of South Loop Runners." };
+  for (const [v, opens] of [
+    [race, "to see this race in the app"], [views.profile, "to see their races and bests, and to connect"], [coach, "ask to be coached"],
+    [views.event, "and it opens the event"], [views.club, "and it opens the club"], [gym, "to add it to your gyms"], [challenged, "and it opens the challenge"],
+  ]) {
+    const html = renderPage(v, "abcd2345");
+    const places = [">new to Gloaton?<", `class="store-badge"`, "Open this link again", "On a computer or another phone?"].map((part) => html.indexOf(part));
+    assert.ok(places.every((at, i) => at > (places[i - 1] ?? 0)), `${v.kind}: ${places}`);
+    assert.ok(html.slice(places[2], places[3]).includes(opens), v.kind);
+    // What to do in the app is below all of it, on the pages that have any.
+    const inApp = html.indexOf("link not opening the app?");
+    assert.equal(inApp > places[3], ["event", "club", "gym", "challenge"].includes(v.kind), v.kind);
+    if (v.code) assert.ok(html.indexOf(v.code) > inApp, v.kind);
+    assert.ok(!html.includes("iPhone that has Gloaton"), v.kind);
+  }
+});
+
+test("a cancelled event and a finished challenge have nothing to open the link again for", () => {
+  for (const v of [{ ...views.event, cancelled: true }, { ...challenge, phase: "ended" }]) {
+    const html = renderPage(v, "abcd2345");
+    assert.ok(html.includes(`class="store-badge"`) && !html.includes("Open this link again") && !html.includes("link not opening"), v.kind);
+  }
 });

@@ -11,9 +11,12 @@
 .link-page strong { color: var(--ink); font-weight: 600; }
 .code { display: block; margin: 24px 0 0; font: 700 clamp(38px, 6vw, 60px)/1.1 var(--mono); letter-spacing: -0.02em; }
 .get { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line-strong); width: 100%; max-width: 34em; }
-.get h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.04em; }
-.link-page .get p { margin-top: 10px; }
+.get h2, .by-code h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.04em; }
+.link-page .get p, .link-page .by-code h2 + p { margin-top: 10px; }
 .get .store { margin-top: 22px; }
+.link-page .get .store + p { margin-top: 22px; }
+.link-page .elsewhere { font-size: 15px; color: var(--quiet); }
+.link-page section.by-code { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line-strong); }
 .link-footer { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .link-footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .link-footer a:hover { color: var(--ink); text-decoration: underline; }

@@ -9,6 +9,10 @@
 // The look is the app's and gloaton.com's: black, white and grey, with dots. Colour means a race, so
 // only a race's page has any: its time, and a disc of dots that is the race itself (disc()).
 // Everything else has the moon (js/moon.js).
+//
+// Most people who see one of these pages don't have the app: on an iPhone that does, the link opens the
+// app instead. So a page says what was shared, then how to get the app, then to open the link again. A
+// code to type comes last, for when the link won't open the app.
 
 import { footer, header } from "./frame.js";
 
@@ -49,7 +53,9 @@ function initials(name) {
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://toolbox.marketingtools.apple.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 const mapkitCSP = "default-src 'self'; script-src 'self' https://cdn.apple-mapkit.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://toolbox.marketingtools.apple.com https://*.apple-mapkit.com; connect-src 'self' https://*.apple-mapkit.com; worker-src blob: https://*.apple-mapkit.com; child-src blob: https://*.apple-mapkit.com; frame-src https://*.apple-mapkit.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 
-function layout({ title, description, path, image, imageAlt, body, look = "", moon = true, mapkitToken = null, site = host, campaign = "link-other", script = null }) {
+// `body` is what was shared. `again` is what opening the link does once you have the app ("and it opens the
+// event"), or null where there's nothing to open it for. `after` goes below the App Store button.
+function layout({ title, description, path, image, imageAlt, body, again = null, after = "", look = "", moon = true, mapkitToken = null, site = host, campaign = "link-other", script = null }) {
   const url = site + path;
   const maps = !!mapkitToken && body.includes("data-apple-place=");
   return `<!doctype html>
@@ -90,14 +96,17 @@ ${header}
 ${moon ? `    <canvas class="moon" data-moon aria-hidden="true"></canvas>\n` : ""}    <div class="wrap">
 ${body}
       <div class="get">
-        <h2>don't have Gloaton yet?</h2>
-        <p>The fitness community for iPhone and Apple Watch: gyms, coaches, events and race splits. Free.</p>
+        <h2>new to Gloaton?</h2>
+        <p>It's the fitness community for iPhone and Apple Watch: gyms, coaches, events and race splits. Free.</p>
         <div class="store">
           <a class="store-badge" href="${esc(appStore(campaign))}"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/white/en-us" alt="Download on the App Store" width="169" height="56"></a>
           <span class="store-soon">coming soon to the App Store</span>
         </div>
-      </div>
-    </div>
+${again ? `        <p><strong>Got it? Open this link again</strong> ${again}.</p>
+        <p class="elsewhere">On a computer or another phone? Gloaton is on iPhone and Apple Watch, so open this link on an iPhone.</p>
+` : ""}      </div>
+${after ? `${after}
+` : ""}    </div>
   </main>
 
 ${footer}
@@ -112,15 +121,18 @@ function avatar(src, name, big) {
   return `<div class="${cls} initials" aria-hidden="true">${esc(initials(name))}</div>`;
 }
 
-function joinSteps(what, tab, code) {
-  return `        <p>Join it in the Gloaton iPhone app with this code:</p>
+// Below the App Store button, for when the link doesn't open the app: the code, and where to type it.
+function codeSteps(tab, code, note = "") {
+  return `      <section class="by-code">
+        <h2>link not opening the app?</h2>
+        <p>Type this code in Gloaton instead:</p>
         <span class="code">${esc(code)}</span>
         <ol>
           <li>Open <strong>Gloaton</strong>.</li>
           <li>Go to <strong>Community › ${tab}</strong>.</li>
           <li>Tap <strong>Enter Code</strong> and type the code above.</li>
         </ol>
-        <p>Or open this link on an iPhone that has Gloaton, and it opens the ${what} directly.</p>`;
+${note ? `        <p>${note}</p>\n` : ""}      </section>`;
 }
 
 // The race as a disc of dots, like the app's result card: each dot is a moment of it, read along rows
@@ -175,11 +187,11 @@ ${rows}
             </tbody>
           </table>
         </div>
-` : ""}        <p class="credit">${esc(v.credit)}. Open this link on an iPhone that has Gloaton to see it in the app.</p>
+` : ""}        <p class="credit">${esc(v.credit)}</p>
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/r/${key}`, campaign: "link-race", image: `/og/r/${key}.png`,
-    imageAlt: `${v.name}: ${v.finish}, ${v.title}`, body, look: "a-race", moon: false, ...options,
+    imageAlt: `${v.name}: ${v.finish}, ${v.title}`, body, again: "to see this race in the app", look: "a-race", moon: false, ...options,
   });
 }
 
@@ -209,18 +221,15 @@ ${tags}${gym}          <p class="badge-text">${esc(c.badge.text)}</p>
 
 function profile(v, key, options) {
   const coach = v.coach ? coachSection(v.coach) : "";
-  const open = v.coach
-    ? "Open this link on an iPhone that has Gloaton to see their coach profile and ask to be coached."
-    : "Open this link on an iPhone that has Gloaton to see their races and bests, and to connect.";
+  const again = v.coach ? "to see their coach profile and ask to be coached" : "to see their races and bests, and to connect";
   const body = `      <section>
         ${avatar(v.hasPhoto ? `/photo/u/${encodeURIComponent(v.handle)}.jpg` : null, v.name, true)}
         <h1>${esc(v.name)}</h1>
         <p class="handle">@${esc(v.handle)}</p>
-${v.place ? `        <p class="place">${esc(v.place)}</p>\n` : ""}${coach}        <p>${open}</p>
-      </section>`;
+${v.place ? `        <p class="place">${esc(v.place)}</p>\n` : ""}${coach}      </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/u/${key}`, campaign: "link-profile", image: `/og/u/${key}.png`,
-    imageAlt: v.coach ? `${v.name}, a coach on Gloaton` : `${v.name} on Gloaton`, body, look: "has-face", ...options,
+    imageAlt: v.coach ? `${v.name}, a coach on Gloaton` : `${v.name} on Gloaton`, body, again, look: "has-face", ...options,
   });
 }
 
@@ -236,12 +245,11 @@ function event(v, key, options) {
         <h1>${esc(v.title)}</h1>
         <p class="when">${whenParts(v.when)}</p>
         <ul class="facts">${facts}</ul>
-${v.cancelled ? "        <p>The host cancelled this event.</p>" : `${joinSteps("event", "Events", v.code)}
-        <p>Where to meet is in the app.</p>`}
+        <p>${v.cancelled ? "The host cancelled this event." : "Where to meet is in the app."}</p>
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/e/${key}`, campaign: "link-event", image: `/og/e/${key}.png`,
-    imageAlt: `${v.title}, ${v.when}`, body, ...options,
+    imageAlt: `${v.title}, ${v.when}`, body, ...(v.cancelled ? {} : { again: "and it opens the event", after: codeSteps("Events", v.code) }), ...options,
   });
 }
 
@@ -252,11 +260,10 @@ function club(v, key, options) {
         <p class="eyebrow">Club invite</p>
         <h1>${esc(v.name)}</h1>
         <ul class="facts">${facts}</ul>
-${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${joinSteps("club", "Clubs", v.code)}
-      </section>`;
+${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}      </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/c/${key}`, campaign: "link-club", image: `/og/c/${key}.png`,
-    imageAlt: `${v.name}, a Gloaton club`, body, look: "has-face", ...options,
+    imageAlt: `${v.name}, a Gloaton club`, body, again: "and it opens the club", after: codeSteps("Clubs", v.code), look: "has-face", ...options,
   });
 }
 
@@ -269,19 +276,19 @@ function challenge(v, key, options) {
   const when = `${esc(verb)} <time datetime="${esc(v.phase === "upcoming" ? v.startsAt : v.endsAt)}" data-day>${esc(day.join(" "))}</time>`;
   const facts = [`<li>${when}</li>`, `<li>From ${esc(v.host)}</li>`, `<li>${esc(v.peopleText)}</li>`].join("");
   const join = ended
-    ? "        <p>It's over. Get Gloaton and start the next one.</p>"
-    : `${v.whoCanJoin ? `        <p><strong>${esc(v.whoCanJoin)}</strong></p>\n` : ""}${joinSteps("challenge", "Challenges", v.code)}
-        <p>You'll see the challenge before you join it.</p>`;
+    ? "        <p>It's over. Get Gloaton and start the next one.</p>\n"
+    : v.whoCanJoin ? `        <p><strong>${esc(v.whoCanJoin)}</strong></p>\n` : "";
   const body = `      <section>
         <p class="eyebrow">${ended ? "Challenge, finished" : "You're challenged"}</p>
         <h1>${esc(v.title)}</h1>
 ${v.goal !== v.title ? `        <p class="when">${esc(v.goal)}</p>\n` : ""}${v.best ? `        <p class="beat"><span>${ended ? "the best" : "beat this"}</span> ${esc(v.best)}</p>\n` : ""}        <ul class="facts">${facts}</ul>
-${v.how ? `        <p>${esc(v.how)}</p>\n` : ""}${v.note ? `        <p>${esc(v.note)}</p>\n` : ""}${join}
-      </section>`;
+${v.how ? `        <p>${esc(v.how)}</p>\n` : ""}${v.note ? `        <p>${esc(v.note)}</p>\n` : ""}${join}      </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/x/${key}`, campaign: "link-challenge", image: `/og/x/${key}.png`,
     imageAlt: v.best ? `${v.title}. ${ended ? "The best" : "Beat this"}: ${v.best}` : `${v.title}, a challenge on Gloaton`,
-    body, script: "/js/day.js", ...options,
+    body, script: "/js/day.js",
+    ...(ended ? {} : { again: "and it opens the challenge", after: codeSteps("Challenges", v.code, "You'll see the challenge before you join it.") }),
+    ...options,
   });
 }
 
@@ -309,12 +316,14 @@ function gym(v, key, options) {
 ${v.place ? `          <p class="place" data-place-where hidden>${esc(v.place)}</p>\n` : ""}${facts ? `          <ul class="facts">${facts}</ul>\n` : ""}          <div class="place-map" hidden></div>
           <p class="maps-link"><a href="${esc(v.mapsURL)}">Open in Apple Maps</a></p>
         </div>
-${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${links ? `        <ul class="links">${links}</ul>\n` : ""}${club}        <p>Open this link on an iPhone that has Gloaton to see who trains here, its clubs, events and leaderboard, and to add it to your gyms.</p>
-        <p>Or find it in the app: <strong>Community › Gyms</strong>, then search for it by name.</p>
+${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${links ? `        <ul class="links">${links}</ul>\n` : ""}${club}      </section>`;
+  const after = `      <section class="by-code">
+        <h2>link not opening the app?</h2>
+        <p>In Gloaton, go to <strong>Community › Gyms</strong> and search for it by name.</p>
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/g/${key}`, campaign: "link-gym", image: `/og/g/${key}.png`,
-    imageAlt: `${v.title}, on Gloaton`, body, look: "has-face", ...options,
+    imageAlt: `${v.title}, on Gloaton`, body, again: "to see who trains here, its clubs, events and leaderboard, and to add it to your gyms", after, look: "has-face", ...options,
   });
 }
 
