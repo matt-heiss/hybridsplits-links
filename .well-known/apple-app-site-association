@@ -10,7 +10,8 @@
           { "/": "/c/*", "comment": "A club invite" },
           { "/": "/g/*", "comment": "A gym's page" },
           { "/": "/k/*", "comment": "A coach's code" },
-          { "/": "/x/*", "comment": "A challenge's invite" }
+          { "/": "/x/*", "comment": "A challenge's invite" },
+          { "/": "/s/*", "comment": "A session, inside the link itself" }
         ]
       }
     ]

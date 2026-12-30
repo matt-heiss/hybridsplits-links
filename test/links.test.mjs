@@ -169,12 +169,12 @@ test("images come through this site", async () => {
   assert.equal((await image(context({ kind: "u", file: "p_b.png" }), "og")).status, 404);
 });
 
-test("the app opens gym, coach and challenge links", () => {
+test("the app opens gym, coach, challenge and session links", () => {
   const aasa = JSON.parse(readFileSync(new URL("../.well-known/apple-app-site-association", import.meta.url), "utf8"));
   const paths = aasa.applinks.details[0].components.map((c) => c["/"]);
-  assert.deepEqual(paths, ["/u/*", "/r/*", "/e/*", "/c/*", "/g/*", "/k/*", "/x/*"]);
+  assert.deepEqual(paths, ["/u/*", "/r/*", "/e/*", "/c/*", "/g/*", "/k/*", "/x/*", "/s/*"]);
   const routes = JSON.parse(readFileSync(new URL("../_routes.json", import.meta.url), "utf8"));
-  assert.ok(routes.include.includes("/g/*") && routes.include.includes("/x/*") && !routes.include.includes("/k/*"), "functions draw /g/ and /x/; /k/ stays the static page");
+  assert.ok(routes.include.includes("/g/*") && routes.include.includes("/x/*") && !routes.include.includes("/k/*") && !routes.include.includes("/s/*"), "functions draw /g/ and /x/; /k/ and /s/ stay the static page");
 });
 
 test("a MapKit JS token is only used when it looks like one", () => {
@@ -432,4 +432,11 @@ test("the fallback page explains a challenge's code", () => {
   assert.ok(page.includes(`id="challenge-code"`) && page.includes("Community › Challenges"));
   const script = readFileSync(new URL("../js/link.js", import.meta.url), "utf8");
   assert.ok(script.includes(`x: "link-challenge"`) && script.includes(`x: { id: "challenge", title: "Challenge" }`));
+});
+
+test("the fallback page never reads or shows the session inside a link", () => {
+  const page = readFileSync(new URL("../404.html", import.meta.url), "utf8");
+  assert.ok(page.includes(`id="session"`) && page.includes("From a Photo or Text"));
+  const script = readFileSync(new URL("../js/link.js", import.meta.url), "utf8");
+  assert.ok(script.includes(`s: "link-session"`) && !/location\.(hash|href)/.test(script));
 });

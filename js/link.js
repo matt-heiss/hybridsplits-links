@@ -7,7 +7,7 @@
   // The App Store badge's campaign (ct), from the kind of link, so App Store Connect's Campaigns
   // shows which shared links bring installs. Anything else keeps the HTML's link-other. js/site.js
   // runs after this and swaps in ?src=<slug> if the address has one.
-  var campaigns = { u: "link-profile", r: "link-race", e: "link-event", c: "link-club", g: "link-gym", k: "link-coach", x: "link-challenge" };
+  var campaigns = { u: "link-profile", r: "link-race", e: "link-event", c: "link-club", g: "link-gym", k: "link-coach", x: "link-challenge", s: "link-session" };
   if (campaigns.hasOwnProperty(kind)) {
     var badges = document.querySelectorAll('a[href^="https://apps.apple.com/"]');
     for (var i = 0; i < badges.length; i++) {
@@ -36,6 +36,10 @@
     document.getElementById(codes[kind].id + "-code").textContent = code;
     document.title = codes[kind].title + " · Gloaton";
     show(codes[kind].id);
+  } else if (kind === "s") {
+    // The session is after the #. It's not read here, and a browser never sends it.
+    document.title = "A session · Gloaton";
+    show("session");
   } else if (kind === "g") {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return;
     document.title = "A gym · Gloaton";
