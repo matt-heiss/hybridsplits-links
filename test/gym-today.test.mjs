@@ -26,16 +26,52 @@ const today = { day: "Thu, Dec 31", workouts: [
   { name: "Squat Day", label: "Strength", blocks: [{ heading: null, steps: [{ text: "Back Squats 4 × 5", note: "rest 2 min" }] }] },
 ] };
 
-test("a gym's page shows today's workout: its day, who it's for, its steps, then where to book", () => {
+// The parts of a page, in the order they're in it.
+function inOrder(html, parts) {
+  let at = 0;
+  for (const part of parts) {
+    const next = html.indexOf(part, at);
+    assert.ok(next >= 0, `${part} isn't after what comes before it`);
+    at = next + part.length;
+  }
+}
+
+test("a gym's page shows today's workout on its board: its day, who it's for, its steps, then where to book", () => {
   const html = renderPage({ ...gym, today }, gymId);
-  const order = ["today's workout.", "Thu, Dec 31", "<h3>Long Way Round</h3>", "3 rounds for time, with a cap of 20 minutes", "<li>Row 500 m</li>",
-    `<li>Burpees 15 reps <span class="step-note">step them</span></li>`, "<li>Plank 1 min</li>", ">Strength</p>", "<h3>Squat Day</h3>", "rest 2 min", ">book a class</a>", "Official club", `class="store-badge"`];
-  const places = order.map((part) => html.indexOf(part));
-  assert.ok(places.every((at, i) => at > (places[i - 1] ?? 0)), String(places));
+  // A screen reader gets sentences, and everyone else the drawing, which it isn't read.
+  inOrder(html, ["today's workout.", "Thu, Dec 31", `<h3 class="bd-name" dir="auto">Long Way Round</h3>`, "For time, with a cap of 20 minutes, 3 rounds: Row 500 metres, Burpees 15 reps, step them.", "Plank 1 minute.",
+    `class="bd-body bd-split" aria-hidden="true"`, ">500</b>", ">Burpees, step them<", "For time, 20 min cap", `aria-hidden="true"`,
+    ">Strength</p>", ">Squat Day</h3>", "Back Squats, 4 sets of 5", ">book a class</a>", "Official club", `class="store-badge"`]);
   // One place to book, and the gym's other links where they were.
   assert.equal(html.split("https://book.example.com/ws?a=1&amp;b=2").length, 2);
   assert.ok(html.includes("on book.example.com</span>") && html.includes(">westloop.example.com</a></li>"));
   assert.ok(!renderPage({ ...gym, today, booking: null }, gymId).includes("book a class"));
+});
+
+test("a workout's other ways are on smaller boards under it, by what the gym calls them", () => {
+  const ways = [{ label: "New here", name: "Half of It", blocks: [{ heading: "3 rounds", steps: [{ text: "Run 400 m", note: null }, { text: "Wall Balls 10 reps", note: null }] }] },
+    { label: "No barbell", name: "Ask at the Desk", blocks: [] }];
+  const page = (w) => renderPage({ ...gym, today: { day: "Thu, Dec 31", workouts: [w] } }, gymId), one = today.workouts[0], html = page({ ...one, ways });
+  inOrder(html, [">Long Way Round</h3>", "other ways</h4>", "bd-small", ">New here</p>", ">Half of It</h5>", "3 rounds: run 400 metres, Wall Balls 10 reps.", ">No barbell</p>", "<h5>Ask at the Desk</h5>", ">book a class</a>"]);
+  // Without any, and from a function that doesn't send them, nothing says there could be.
+  for (const none of [undefined, null, []]) { const plain = page({ ...one, ways: none }); assert.ok(!plain.includes("other ways") && !plain.includes(`class="ways"`)); }
+});
+
+test("there's one moon on the page, and only a gym's page with a workout loads what a board needs", () => {
+  const moons = (page) => page.split(`class="moon"`).length + page.split(`class="bd-moon"`).length - 2, has = (page) => page.includes("/board.css");
+  const two = renderPage({ ...gym, today }, gymId), typed = renderPage({ ...gym, today: { day: "d", workouts: [{ name: "n", label: null, blocks: [] }] } }, gymId), none = renderPage(gym, gymId);
+  assert.deepEqual([two, typed, none].map(moons), [1, 1, 1]);
+  assert.deepEqual([two, typed, none, renderPage(club, "MMMM7777")].map(has), [true, true, false, false]);
+  // It's all drawn by the server: nothing more runs in the browser.
+  const scripts = (page) => page.match(/<script[^>]*>/g).filter((s) => !s.includes("moon.js"));
+  assert.deepEqual(scripts(two), scripts(none));
+});
+
+test("words a board can't say exactly stay words, as a list", () => {
+  const html = renderPage({ ...gym, today: { day: "d", workouts: [{ name: "Coach's Choice", label: null, blocks: [
+    { heading: "3 rounds, or 4 if you're early", steps: [{ text: "Row 500 m", note: null }, { text: "Burpees 15 reps", note: "step them" }] }] }] } }, gymId);
+  inOrder(html, ["<h3>Coach&#39;s Choice</h3>", "3 rounds, or 4 if you&#39;re early</p>", "<li>Row 500 m</li>", `<li>Burpees 15 reps <span class="step-note">step them</span></li>`]);
+  assert.ok(!html.includes("bd-body"));
 });
 
 test("without one, and from a function that doesn't know it, the page is as it was", () => {
@@ -57,10 +93,15 @@ test("markup typed into a workout is only ever text", () => {
   assert.ok(!html.includes("<img src=x") && !html.includes(`"onclick=`) && html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
   // And a script that got in wouldn't run.
   assert.ok(/script-src 'self';/.test(html) && !/script-src[^;]*unsafe-inline/.test(html));
+  // The same on a board: in its name, who it's for, a note, and another way's.
+  const board = (text) => { const one = { name: text, label: text, blocks: [{ heading: null, steps: [{ text: "Row 500 m", note: text }] }] }; return renderPage({ ...gym, today: { day: "d", workouts: [{ ...one, ways: [one] }] } }, gymId); };
+  assert.ok(board(bad).includes("bd-body"));
+  assert.equal(tags(board(bad)), tags(board("n")));
+  assert.ok(!board(bad).includes("<img src=x") && !/ on\w+=/.test(board(bad).replace(/>[^<]*/g, ">")));
 });
 
 test("the preview a messaging app keeps never has the workout", () => {
-  const head = (page) => page.split("</head>")[0];
+  const head = (page) => page.split("</head>")[0].replace(/\n *<(link rel="stylesheet"|script)[^>]*>(<\/script>)?/g, "");
   assert.equal(head(renderPage({ ...gym, today }, gymId)), head(renderPage(gym, gymId)));
 });
 

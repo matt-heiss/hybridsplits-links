@@ -77,13 +77,18 @@
 .official .eyebrow { margin-bottom: 6px !important; }
 .link-page .official p:not(.eyebrow) { margin-top: 4px; }
 
-/* Today's workout at a gym, as its board would say it. */
+/* Today's workout at a gym, on its board (board.css), and its other ways on smaller ones. */
 .today { margin: 40px 0 0; }
 .today h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; }
 .link-page .today .day { margin-top: 6px; font: 500 16px/1.4 var(--mono); letter-spacing: -0.03em; color: var(--quiet); }
-.workout { margin: 18px 0 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); overflow-wrap: anywhere; }
+.today article { margin: 18px 0 0; }
+.today article .bd { border: 1px solid var(--line); }
+@media (min-width: 640px) { .today article .bd { --b: 1.2px; } .today .ways article .bd { --b: 1.06px; } }
+.ways-title { margin: 22px 0 0; font: 600 16px/1.4 var(--mono); letter-spacing: -0.03em; color: var(--ink); }
+.ways article { margin-top: 12px; }
+.workout { padding: 20px 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); overflow-wrap: anywhere; }
 .link-page .workout .for { margin-bottom: 6px; text-transform: none; }
-.workout h3 { font-size: 20px; }
+.workout :is(h3, h5) { font-size: 20px; }
 .link-page .workout .how { margin-top: 16px; font: 600 16px/1.4 var(--mono); letter-spacing: -0.03em; color: var(--ink); }
 .workout .steps { margin: 8px 0 0; padding: 0; list-style: none; color: var(--soft); }
 .steps li { padding: 9px 0; border-top: 1px solid var(--line); }
@@ -112,4 +117,13 @@
   .link-page section.race { grid-template-columns: minmax(0, 34em); }
   .race .race-disc { grid-column: 1; grid-row: auto; position: static; justify-self: start; width: min(100%, 420px); margin-top: 32px; }
   .link-page .finish { font-size: clamp(64px, 22vw, 136px); }
+}
+
+/* On paper: black on white, and the words and boards without the site around them. */
+@media print {
+  :root { color-scheme: light; --ground: #fff; --surface: #fff; --high: #eee; --line: #bbb; --ink: #000; --soft: #222; --quiet: #444; }
+  html, body { background: #fff; }
+  .grain::after { display: none; }
+  .link-page .moon, .link-page .get, .today .book, .nav, .link-footer, .legal { display: none !important; }
+  .hero.link-page .wrap, .hero.link-page.has-face .wrap { min-height: 0; padding-top: 0; padding-bottom: 0; }
 }
