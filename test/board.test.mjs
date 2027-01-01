@@ -13,7 +13,7 @@ test("Gloaton Manage has the same three files", () => {
   const sum = (file) => createHash("sha256").update(readFileSync(new URL(`../${file}`, import.meta.url))).digest("hex").slice(0, 16);
   assert.deepEqual({ board: sum("functions/_lib/board.js"), view: sum("functions/_lib/board-view.js"), css: sum("board.css") }, SUMS);
 });
-const SUMS = { board: "29f3fc5f63e39a6b", view: "a64f91b1fa0ba95d", css: "555d80d56d077555" };
+const SUMS = { board: "bec341d4a6aa021b", view: "689a2d82c9e47acd", css: "49b8b9f6754ca226" };
 
 const move = (name, amount, note) => ({ station: null, move: name, amount, ...(note ? { note } : {}) });
 const session = { name: "Threes", blocks: [{ repeats: 3, steps: [{ station: null, amount: 400 }, move("burpees", 10, "<b>slowly</b>")] }] };

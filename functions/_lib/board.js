@@ -303,10 +303,12 @@ export function liftLines({ body }) {
 // "2 min", when it's the same after each of a group's sets. RaceCore's board leaves it to the step list, which a page
 // doesn't have, so the "whole" size says it.
 const restAfter = ({ lifts }) => { const rests = lifts.at(-1).sets.map((s) => s.rest); return rests[0] > 0 && rests.every((r) => r === rests[0]) ? amountText({ move: "rest", amount: rests[0] }) : null; };
+// A percent of the best of whoever does it. One that can't be, like one being typed, isn't there yet.
+const percentOf = ({ percent }) => (Number.isInteger(percent) && percent >= 30 && percent <= 110 ? percent : null);
 function liftLine(lift, superset) {
   const reps = lift.sets.map((s) => s.reps), low = Math.min(...reps), high = Math.max(...reps), [name, , , , symbol] = facts({ move: lift.move });
   return {
-    name, symbol, superset, sets: reps.length, all: reps, weights: lift.sets.map((s) => s.weight ?? null),
+    name, symbol, superset, sets: reps.length, all: reps, weights: lift.sets.map((s) => s.weight ?? null), percents: lift.sets.map((s) => percentOf(s)),
     reps: reps.length && low === high ? low : null,
     // After the "×" in the room a closed card has: "5", or from fewest to most, "6–8". `eachSet` is what was set.
     repsText: !reps.length ? "0" : low === high ? String(low) : `${low}–${high}`,
@@ -529,21 +531,56 @@ function spokenAmount(work) {
   const [n, unit] = amountText(work).split(" ");
   return `${n} ${FULL[unit]}${n === "1" ? "" : "s"}`;
 }
-// "Back Squats, 3 sets of 5 at 100 kilograms", "Deadlifts, sets of 5, 3 and 1".
+// "Back Squats, 3 sets of 5 at 100 kilograms", "Deadlifts, sets of 5, 3 and 1", "Back Squats, 5 sets of 5 at 75 percent of best".
 function spokenLift(line) {
+  if (asksPercent(line)) {
+    const runs = runsOf(line), heavy = (r) => (r.percent !== null ? ` at ${r.percent} percent of best` : r.weight ? ` at ${weighed(r.weight, spokenUnit)}` : ", any weight");
+    return `${line.name}, ${runs.map((r) => `${count(r.sets, "set")} of ${r.reps}${heavy(r)}`).join(", then ")}`;
+  }
   const reps = line.reps !== null ? `${count(line.sets, "set")} of ${line.reps}` : `sets of ${line.all.slice(0, -1).join(", ")} and ${line.all.at(-1) ?? 0}`;
-  const weight = weightRange(line, (unit, amount) => `${unit === "kg" ? "kilogram" : "pound"}${amount === 1 ? "" : "s"}`);
+  const weight = weightRange(line, spokenUnit);
   return `${line.name}, ${reps}${weight ? ` at ${weight}` : ""}`;
 }
 // "100 kg", "60 to 100 kg", as typed. Null when a set has none, since then the weight's yours.
 const KILOGRAMS = { kg: 1, lb: 0.45359237 };
+const spokenUnit = (unit, amount) => `${unit === "kg" ? "kilogram" : "pound"}${amount === 1 ? "" : "s"}`;
+const isWeight = (w) => Boolean(w) && Number.isFinite(w.amount) && w.amount > 0 && w.amount * KILOGRAMS[w.unit] <= 1000;
+const amountOf = (n) => n.toFixed(2).replace(/\.?0+$/, ""), weighed = (w, unitOf = (unit) => unit) => `${amountOf(w.amount)} ${unitOf(w.unit, w.amount)}`;
 function weightRange(line, unitOf) {
-  const all = line.weights.filter((w) => w && Number.isFinite(w.amount) && w.amount > 0 && w.amount * KILOGRAMS[w.unit] <= 1000);
+  const all = line.weights.filter(isWeight);
   if (!all.length || all.length !== line.sets || new Set(all.map((w) => w.unit)).size !== 1) return null;
-  const amounts = all.map((w) => w.amount), low = Math.min(...amounts), high = Math.max(...amounts), text = (n) => n.toFixed(2).replace(/\.?0+$/, "");
-  return `${low === high ? "" : `${text(low)} to `}${text(high)} ${unitOf(all[0].unit, high)}`;
+  const amounts = all.map((w) => w.amount), low = Math.min(...amounts), high = Math.max(...amounts);
+  return `${low === high ? "" : `${amountOf(low)} to `}${amountOf(high)} ${unitOf(all[0].unit, high)}`;
 }
 export const weightText = (line) => weightRange(line, (unit) => unit);
+
+// Percents of best. The board says only the percent: what it comes to is each person's own, on their own phone.
+const asksPercent = (line) => line.percents.some((p) => p !== null);
+// Sets one after another that are the same: { sets, reps, percent, weight }.
+function runsOf(line) {
+  const runs = [];
+  line.all.forEach((reps, i) => {
+    const percent = line.percents[i], weight = percent === null && isWeight(line.weights[i]) ? line.weights[i] : null, last = runs.at(-1);
+    if (last && last.reps === reps && last.percent === percent && last.weight?.amount === weight?.amount && last.weight?.unit === weight?.unit) last.sets += 1;
+    else runs.push({ sets: 1, reps, percent, weight });
+  });
+  return runs;
+}
+// Under a lift's name: "at 75% of best", "at 65%, 75%, 85% of best", or with its reps when those change too, "5 at 70%, 3 at
+// 80%, 1 at 90% of best". Null when no set has one.
+export function percentText(line) {
+  if (!asksPercent(line)) return null;
+  const runs = runsOf(line), last = runs.findLastIndex((r) => r.percent !== null);
+  const heavy = (r, i) => (r.percent !== null ? `${r.percent}%${i === last ? " of best" : ""}` : r.weight ? weighed(r.weight) : "any weight");
+  if (runs.length === 1) return `at ${heavy(runs[0], 0)}`;
+  if (line.reps !== null && runs.length === line.sets) return `at ${runs.map(heavy).join(", ")}`;
+  return runs.map((r, i) => `${r.sets > 1 ? `${r.sets} × ` : ""}${r.reps} ${r.percent === null && !r.weight ? "at any weight" : `at ${heavy(r, i)}`}`).join(", ");
+}
+// In the room a closed card has: "75%", or from least to most, "70–90%".
+export function percentRange(line) {
+  const all = line.percents.filter((p) => p !== null), low = Math.min(...all), high = Math.max(...all);
+  return !all.length ? null : low === high ? `${low}%` : `${low}–${high}%`;
+}
 // "8 × 400 m" is said as "8 by 400 metres". Everything else in a name stays as it was typed.
 export const spokenName = (name) => name.replace(/(\d)\s*×\s*(\d)/g, "$1 by $2")
   .replace(/(\d+(?:[.,]\d+)?) ?(km|min|m)\b/g, (_, n, unit) => `${n} ${{ km: "kilometre", min: "minute", m: "metre" }[unit]}${n === "1" ? "" : "s"}`);
@@ -562,10 +599,16 @@ export const wordsOf = (session) => session.blocks.map((b) => {
   }[is];
   return { heading, steps: b.steps.map((s) => { const l = lineOf(s); return { text: `${l.name} ${amountText(l.work)}${l.orText ? ` ${l.orText}` : ""}`, note: l.note }; }) };
 });
+// " at 75%", or set by set, " at 65%, 75%, any".
+function percentWords(line) {
+  if (!asksPercent(line)) return "";
+  const all = line.percents.map((p) => (p === null ? "any" : `${p}%`));
+  return ` at ${all.every((p) => p === all[0]) ? all[0] : all.join(", ")}`;
+}
 function liftWords({ lifts }) {
   const rest = restAfter({ lifts });
   return {
-    text: lifts.map((x) => { const l = liftLine(x, null); return `${l.name} ${l.reps !== null ? `${l.sets} × ${l.reps}` : l.eachSet}`; }).join(" + "),
+    text: lifts.map((x) => { const l = liftLine(x, null); return `${l.name} ${l.reps !== null ? `${l.sets} × ${l.reps}` : l.eachSet}${percentWords(l)}`; }).join(" + "),
     note: rest ? `rest ${rest}` : null,
   };
 }
@@ -593,16 +636,22 @@ function readStep({ text, note }) {
   const work = readWork(text);
   return work && { ...work, note };
 }
-const LIFT = /^(.+?) (?:(\d+) × (\d+)|(\d+(?:, \d+)+))$/;
+const LIFT = /^(.+?) (?:(\d+) × (\d+)|(\d+(?:, \d+)+))(?: at ((?:\d+%|any)(?:, (?:\d+%|any))*))?$/;
 function readLifts({ text, note }) {
   const pieces = text.split(" + ").map((x) => LIFT.exec(x)), rest = note ? /^rest (.+)$/.exec(note)?.[1] : null;
   if (pieces.some((x) => !x)) return null;
   const time = rest && wholeAmount.exec(rest), seconds = time ? readAmount(time.slice(1)).amount : 0;
   return {
-    lifts: pieces.map(([, name, sets, reps, each], i) => ({
-      move: workNamed(name).move ?? { own: name },
-      sets: (each ? each.split(", ").map(Number) : Number(sets) <= 100 ? Array(Number(sets)).fill(Number(reps)) : []).map((r) => ({ reps: r, rest: i === pieces.length - 1 ? seconds : 0 })),
-    })),
+    lifts: pieces.map(([, name, sets, reps, each, at], i) => {
+      const percents = at?.split(", ").map((p) => (p === "any" ? null : Number(p.slice(0, -1))));
+      return {
+        move: workNamed(name).move ?? { own: name },
+        sets: (each ? each.split(", ").map(Number) : Number(sets) <= 100 ? Array(Number(sets)).fill(Number(reps)) : []).map((r, n) => {
+          const percent = percents?.[percents.length === 1 ? 0 : n] ?? null;
+          return { reps: r, rest: i === pieces.length - 1 ? seconds : 0, ...(percent === null ? {} : { percent }) };
+        }),
+      };
+    }),
   };
 }
 function readHeading(heading) {

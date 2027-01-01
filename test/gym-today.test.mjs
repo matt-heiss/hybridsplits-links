@@ -48,6 +48,17 @@ test("a gym's page shows today's workout on its board: its day, who it's for, it
   assert.ok(!renderPage({ ...gym, today, booking: null }, gymId).includes("book a class"));
 });
 
+test("a percent of best is on the board, and any other words about one stay words", () => {
+  const page = (...steps) => renderPage({ ...gym, today: { day: "Thu, Dec 31", workouts: [{ name: "Squat Day", label: null, blocks: [{ heading: null, steps: steps.map((text) => ({ text, note: null })) }] }] } }, gymId);
+  const html = page("Back Squats 5 × 5 at 75%", "Deadlifts 5, 3, 1 at 70%, 80%, 90%", "Front Squats 3 × 5 at 65%, any, 85%", "Bench Press 3 × 8 at 70% + Pull-ups 3 × 8");
+  inOrder(html, ["Back Squats, 5 sets of 5 at 75 percent of best.", "Deadlifts, 1 set of 5 at 70 percent of best, then 1 set of 3 at 80", "Bench Press, 3 sets of 8 at 70 percent of best, alternating with Pull-ups, 3 sets of 8.",
+    `class="bd-body"`, ">at 75% of best</b>", ">5\u00a0at\u00a070%, 3\u00a0at\u00a080%, 1\u00a0at\u00a090% of best</b>", ">at 65%, any weight, 85% of best</b>", ">at 70% of best</b>"]);
+  for (const text of ["Back Squats 5 × 5 build to 85%", "Back Squats 5 × 5, last set @ 85%", "Back Squats 5 × 5 at 120%", "Back Squats 3 × 5 at 65%, 75%"]) {
+    const words = page(text);
+    assert.ok(words.includes(text) && !/percent of best|% of best/.test(words), text);
+  }
+});
+
 test("a workout's other ways are on smaller boards under it, by what the gym calls them", () => {
   const ways = [{ label: "New here", name: "Half of It", blocks: [{ heading: "3 rounds", steps: [{ text: "Run 400 m", note: null }, { text: "Wall Balls 10 reps", note: null }] }] },
     { label: "No barbell", name: "Ask at the Desk", blocks: [] }];

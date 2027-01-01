@@ -92,6 +92,7 @@
 .bd-lifts { --sym: calc(26 * var(--b)); --tall: calc(42 * var(--b)); flex: 1; display: grid; grid-template-columns: fit-content(calc(112 * var(--b))) auto minmax(0, 1fr); gap: calc(4 * var(--b)) calc(12 * var(--b)); align-items: center; }
 .bd-lift { display: contents; }
 .bd-lift > span { align-content: center; min-height: var(--tall); font-size: calc(17 * var(--b)); line-height: 1.22; }
+.bd-lift small b { font-size: 1.2em; font-weight: 500; color: var(--bd-ink); }
 .bd-lifts > .bd-note { grid-column: 1 / -1; }
 
 /* More than one part: smaller, each with its own number. */
@@ -132,7 +133,7 @@
 .bd-closed .bd-r.bd-rest > b { font-size: var(--amt); }
 .bd-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; max-width: 460px; margin-top: 8px; min-height: 46px; }
 .bd-three > div { --sym: 20px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: start; gap: 2px 6px; }
-.bd-three .bd-sets { font-size: 25px; } .bd-three span { grid-column: 1 / -1; font-size: 13px; line-height: 1.25; }
+.bd-three .bd-sets { font-size: 25px; } .bd-three :is(span, small) { grid-column: 1 / -1; font-size: 13px; line-height: 1.25; } .bd-three small { color: var(--bd-quiet); }
 @container closed (max-width: 360px) {
   .bd-closed .bd-br + .bd-rows.n1.bd-long { --amt: 26px; --unit: 16px; --sym: 24px; --txt: 15px; }
 }

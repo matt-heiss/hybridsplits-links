@@ -7,7 +7,7 @@
 //
 // A screen reader gets sentences, and never the drawing: what's seen is hidden from it.
 import {
-  MOON, SYMBOLS, boardOf, clockLine, countText, firstOf, goesRound, isBeside, linesOf, moonPaths, numberOf, sentencesOf, shapePaths, shownOf, spokenName, subLine, titleOf, weightText, wordOf,
+  MOON, SYMBOLS, boardOf, clockLine, countText, firstOf, goesRound, isBeside, linesOf, moonPaths, numberOf, percentRange, percentText, sentencesOf, shapePaths, shownOf, spokenName, subLine, titleOf, weightText, wordOf,
 } from "./board.js";
 
 const say = (sentences) => ["div", { class: "bd-say" }, sentences.map((s) => ["p", { dir: "auto" }, s])];
@@ -51,10 +51,15 @@ function table({ part: { body: { ladder }, restBetween }, table: lines }) {
       lines.flat().map((l) => ["div", { class: "bd-cell" }, ["b", null, l.figure], l.unit ? ["i", null, l.unit] : null])],
     restBetween ? ["p", { class: "bd-note" }, `${restBetween.figure} rest between`] : null];
 }
+// Under a lift's name: its percent, "at 75% of best", which is what it asks for and has to be read from across a room, then
+// the rest, "Superset · 3 sets · 100 kg · rest 2 min". Each set's percent says its reps too, and keeps to one line with them.
+// The picture (gym-picture.js) says the same.
+export const percentOf = (l) => percentText(l)?.replace(/(\d+) at (\d+%)/g, "$1\u00a0at\u00a0$2") ?? null;
+export const liftDetail = (l, hasRest = true) => [l.superset === null ? null : "Superset", l.eachSet && !percentOf(l) ? `${l.sets} sets` : null, percentOf(l) ? null : weightText(l), hasRest && l.rest ? `rest ${l.rest}` : null].filter(Boolean).join(" · ");
 const lifts = (all, hasRest) => ["div", { class: "bd-lifts" },
   all.map((l) => {
-    const detail = [l.superset === null ? null : "Superset", l.eachSet ? `${l.sets} sets` : null, weightText(l), hasRest && l.rest ? `rest ${l.rest}` : null].filter(Boolean).join(" · ");
-    return ["div", { class: "bd-lift" }, sets(l, true), symbol(l.symbol, "lift"), ["span", { dir: "auto" }, l.name, detail ? ["small", null, detail] : null]];
+    const detail = liftDetail(l, hasRest), percent = percentOf(l);
+    return ["div", { class: "bd-lift" }, sets(l, true), symbol(l.symbol, "lift"), ["span", { dir: "auto" }, l.name, percent || detail ? ["small", null, percent ? ["b", null, percent] : null, percent && detail ? " · " : null, detail || null] : null]];
   }),
   all.some((l) => !l.eachSet) ? ["p", { class: "bd-note bd-mono" }, "sets × reps"] : null];
 
@@ -109,7 +114,7 @@ export function closedBoard(session, { hasSub = true } = {}) {
   if (!only) return null;
   const count = shown.number === null ? null : counted(shown.number, shown.word);
   const inside = !shown.isSplit && only.lifts.length
-    ? ["div", { class: "bd-three" }, only.lifts.map((l) => ["div", null, sets(l, false), symbol(l.symbol, "lift"), ["span", { dir: "auto" }, l.name]])]
+    ? ["div", { class: "bd-three" }, only.lifts.map((l) => ["div", null, sets(l, false), symbol(l.symbol, "lift"), ["span", { dir: "auto" }, l.name], percentRange(l) ? ["small", null, `at ${percentRange(l)}`] : null])]
     : ["div", { class: "bd-face" }, count, shown.isSplit || goesRound(only.part) ? bracket(shown.isSplit ? shown.parts.map((p) => firstOf(p.part).kind) : kindsOf(only)) : null,
       shown.isSplit ? ["div", { class: "bd-rows n2 bd-titles" }, shown.parts.map((p) => {
         const [n, names] = titleOf(p.part), first = firstOf(p.part);
