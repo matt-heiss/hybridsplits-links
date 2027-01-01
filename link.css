@@ -77,6 +77,21 @@
 .official .eyebrow { margin-bottom: 6px !important; }
 .link-page .official p:not(.eyebrow) { margin-top: 4px; }
 
+/* Today's workout at a gym, as its board would say it. */
+.today { margin: 40px 0 0; }
+.today h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; }
+.link-page .today .day { margin-top: 6px; font: 500 16px/1.4 var(--mono); letter-spacing: -0.03em; color: var(--quiet); }
+.workout { margin: 18px 0 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); overflow-wrap: anywhere; }
+.link-page .workout .for { margin-bottom: 6px; text-transform: none; }
+.workout h3 { font-size: 20px; }
+.link-page .workout .how { margin-top: 16px; font: 600 16px/1.4 var(--mono); letter-spacing: -0.03em; color: var(--ink); }
+.workout .steps { margin: 8px 0 0; padding: 0; list-style: none; color: var(--soft); }
+.steps li { padding: 9px 0; border-top: 1px solid var(--line); }
+.steps li:first-child { border-top: 0; }
+.step-note { display: block; font-size: 15px; color: var(--quiet); }
+.link-page .book { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 22px; }
+.book span { font-size: 15px; color: var(--quiet); overflow-wrap: anywhere; }
+
 /* A verified coach's section on their profile. */
 .coach { margin: 28px 0 0; padding: 24px 0 0; border-top: 1px solid var(--line-strong); }
 .link-page .eyebrow.verified { color: var(--ink); }

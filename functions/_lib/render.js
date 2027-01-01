@@ -287,19 +287,46 @@ ${v.how ? `        <p>${esc(v.how)}</p>\n` : ""}${v.note ? `        <p>${esc(v.n
 
 const pinIcon = `<svg viewBox="-60 -80 120 150" width="52" height="64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 58C-12 40-46 4-46-20A46 46 0 1 1 46-20C46 4 12 40 0 58ZM-18-20a18 18 0 1 0 36 0a18 18 0 1 0-36 0Z"/></svg>`;
 
+/** Today's workout at the gym, when its managers show it here: a card for each, then where to book. Everything in it
+ * was typed by someone at the gym, or comes with what they typed, so all of it is escaped. The day is written out,
+ * since a page left open overnight keeps yesterday's. Empty on a day with none, and for a gym that doesn't show it. */
+function today(v) {
+  if (!v.today?.workouts?.length) return "";
+  const step = (s) => `<li>${esc(s.text)}${s.note ? ` <span class="step-note">${esc(s.note)}</span>` : ""}</li>`;
+  const block = (b) => `${b.heading ? `
+            <p class="how">${esc(b.heading)}</p>` : ""}
+            <ul class="steps">${b.steps.map(step).join("")}</ul>`;
+  const cards = v.today.workouts.map((w) => `
+          <article class="workout">${w.label ? `
+            <p class="eyebrow for">${esc(w.label)}</p>` : ""}
+            <h3>${esc(w.name)}</h3>${w.blocks.map(block).join("")}
+          </article>`).join("");
+  const book = v.booking ? `
+          <p class="book"><a class="btn btn-second" href="${esc(v.booking.url)}" rel="nofollow ugc noopener">book a class</a> <span>on ${esc(v.booking.label)}</span></p>` : "";
+  return `        <div class="today">
+          <h2>today's workout.</h2>
+          <p class="day">${esc(v.today.day)}</p>${cards}${book}
+        </div>`;
+}
+
+const officialClub = (c) => `        <div class="official">
+          <p class="eyebrow">Official club</p>
+          <p><strong>${esc(c.name)}</strong> · ${esc(c.membersText)}</p>
+          <p>Join it from the gym's page in the app.</p>
+        </div>`;
+
 function gym(v, key, options) {
+  const workout = today(v);
   const links = [
-    v.booking ? `<li><a href="${esc(v.booking.url)}" rel="nofollow ugc noopener">Book a class on ${esc(v.booking.label)}</a></li>` : "",
+    // Under the workout when there's one, as a button.
+    v.booking && !workout ? `<li><a href="${esc(v.booking.url)}" rel="nofollow ugc noopener">Book a class on ${esc(v.booking.label)}</a></li>` : "",
     v.website ? `<li><a href="${esc(v.website.url)}" rel="nofollow ugc noopener">${esc(v.website.label)}</a></li>` : "",
     v.instagram ? `<li><a href="${esc(v.instagram.url)}" rel="nofollow ugc noopener">${esc(v.instagram.label)}</a></li>` : "",
   ].join("");
   const facts = [v.members > 0 ? v.membersText : null, v.managed ? "Managed by the gym" : null]
     .filter(Boolean).map((f) => `<li>${esc(f)}</li>`).join("");
-  const club = v.officialClub ? `        <div class="official">
-          <p class="eyebrow">Official club</p>
-          <p><strong>${esc(v.officialClub.name)}</strong> · ${esc(v.officialClub.membersText)}</p>
-          <p>Join it from the gym's page in the app.</p>
-        </div>
+  // What comes after the gym's own words and links: the day's workout, then its club.
+  const club = workout || v.officialClub ? `${[workout, v.officialClub && officialClub(v.officialClub)].filter(Boolean).join("\n")}
 ` : "";
   const body = `      <section>
         <div class="avatar big pin" aria-hidden="true">${pinIcon}</div>
