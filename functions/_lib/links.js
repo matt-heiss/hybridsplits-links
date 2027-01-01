@@ -62,6 +62,8 @@ export async function linkPage(context, kind, raw) {
   let view;
   try {
     // Cloudflare keeps a page's words for a minute, as the function asks.
+    // A browser keeps the page for another, below. So a gym's workout that's taken down, or turned off,
+    // goes from here within two minutes: don't make either longer.
     const res = await fetch(url(kind, key, "json"), { cf: { cacheTtlByStatus: { "200": 60, "404": 60, "400-599": 0 } } });
     if (res.status !== 200) return context.next();
     view = await res.json();

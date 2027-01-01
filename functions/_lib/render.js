@@ -10,6 +10,8 @@
 // only a race's page has any: its time, and a disc of dots that is the race itself (disc()).
 // Everything else has the moon (js/moon.js).
 
+import { markup, openBoard } from "./board-view.js";
+import { readWords } from "./board.js";
 import { footer, header } from "./frame.js";
 
 // The hosts this site answers on: the one links have used since 1.x, and Gloaton's own. A page
@@ -49,7 +51,7 @@ function initials(name) {
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://toolbox.marketingtools.apple.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 const mapkitCSP = "default-src 'self'; script-src 'self' https://cdn.apple-mapkit.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://toolbox.marketingtools.apple.com https://*.apple-mapkit.com; connect-src 'self' https://*.apple-mapkit.com; worker-src blob: https://*.apple-mapkit.com; child-src blob: https://*.apple-mapkit.com; frame-src https://*.apple-mapkit.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 
-function layout({ title, description, path, image, imageAlt, body, look = "", moon = true, mapkitToken = null, site = host, campaign = "link-other", script = null }) {
+function layout({ title, description, path, image, imageAlt, body, look = "", moon = true, mapkitToken = null, site = host, campaign = "link-other", script = null, hasBoard = false }) {
   const url = site + path;
   const maps = !!mapkitToken && body.includes("data-apple-place=");
   return `<!doctype html>
@@ -80,7 +82,8 @@ function layout({ title, description, path, image, imageAlt, body, look = "", mo
   <link rel="icon" type="image/png" href="/img/favicon-64.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/home.css">
-  <link rel="stylesheet" href="/link.css">
+  <link rel="stylesheet" href="/link.css">${hasBoard ? `
+  <link rel="stylesheet" href="/board.css">` : ""}
   <script src="/js/site.js" defer></script>
 ${script ? `  <script src="${esc(script)}" defer></script>\n` : ""}${moon ? `  <script src="/js/moon.js" defer></script>\n` : ""}${maps ? `  <script src="/js/place.js" data-token="${esc(mapkitToken)}" defer></script>\n` : ""}</head>
 <body>
@@ -287,19 +290,68 @@ ${v.how ? `        <p>${esc(v.how)}</p>\n` : ""}${v.note ? `        <p>${esc(v.n
 
 const pinIcon = `<svg viewBox="-60 -80 120 150" width="52" height="64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 58C-12 40-46 4-46-20A46 46 0 1 1 46-20C46 4 12 40 0 58ZM-18-20a18 18 0 1 0 36 0a18 18 0 1 0-36 0Z"/></svg>`;
 
+/** Today's workout at the gym, when its managers show it here: a board for each, its other ways as smaller ones, then
+ * where to book. The first drawn has the page's one moon. Everything in it was typed by someone at the gym, or comes with what they typed, so all of it is escaped.
+ * The day is written out, since a page left open overnight keeps yesterday's. Empty on a day with none, and for a gym
+ * that doesn't show it. */
+function today(v) {
+  if (!v.today?.workouts?.length) return "";
+  const first = v.today.workouts.find(drawn);
+  const cards = v.today.workouts.map((w) => {
+    const ways = w.ways?.length ? `
+            <h4 class="ways-title">other ways</h4>
+            <div class="ways">${w.ways.map((way) => workout(way, "h5")).join("")}
+            </div>` : "";
+    return `${workout(w, "h3", w === first)}${ways}`;
+  }).join("");
+  const book = v.booking ? `
+          <p class="book"><a class="btn btn-second" href="${esc(v.booking.url)}" rel="nofollow ugc noopener">book a class</a> <span>on ${esc(v.booking.label)}</span></p>` : "";
+  return `        <div class="today">
+          <h2>today's workout.</h2>
+          <p class="day">${esc(v.today.day)}</p>${cards}${book}
+        </div>`;
+}
+
+/** What a workout is, read back from its words. Null for one shown by its name alone, and for words a board can't say. */
+const drawn = (w) => (w.blocks.length ? readWords(w.blocks) : null);
+
+/** One workout, or another way to do one. Its words are read back into what it is, and drawn. Ones that wouldn't be
+ * written back letter for letter stay words, as a list, so a board never says anything else than the gym did. */
+function workout(w, heading, hasMoon = false) {
+  const isWay = heading !== "h3", session = drawn(w);
+  if (session) {
+    return `
+          <article>${markup(openBoard(session, { name: w.name, eyebrow: w.label, size: "whole", heading, widths: isWay ? [329, 510] : [329, 450], hasMoon, isSmall: isWay }))}</article>`;
+  }
+  const step = (s) => `<li>${esc(s.text)}${s.note ? ` <span class="step-note">${esc(s.note)}</span>` : ""}</li>`;
+  const block = (b) => `${b.heading ? `
+            <p class="how">${esc(b.heading)}</p>` : ""}
+            <ul class="steps">${b.steps.map(step).join("")}</ul>`;
+  return `
+          <article class="workout">${w.label ? `
+            <p class="eyebrow for">${esc(w.label)}</p>` : ""}
+            <${heading}>${esc(w.name)}</${heading}>${w.blocks.map(block).join("")}
+          </article>`;
+}
+
+const officialClub = (c) => `        <div class="official">
+          <p class="eyebrow">Official club</p>
+          <p><strong>${esc(c.name)}</strong> · ${esc(c.membersText)}</p>
+          <p>Join it from the gym's page in the app.</p>
+        </div>`;
+
 function gym(v, key, options) {
+  const shown = today(v);
   const links = [
-    v.booking ? `<li><a href="${esc(v.booking.url)}" rel="nofollow ugc noopener">Book a class on ${esc(v.booking.label)}</a></li>` : "",
+    // Under the workout when there's one, as a button.
+    v.booking && !shown ? `<li><a href="${esc(v.booking.url)}" rel="nofollow ugc noopener">Book a class on ${esc(v.booking.label)}</a></li>` : "",
     v.website ? `<li><a href="${esc(v.website.url)}" rel="nofollow ugc noopener">${esc(v.website.label)}</a></li>` : "",
     v.instagram ? `<li><a href="${esc(v.instagram.url)}" rel="nofollow ugc noopener">${esc(v.instagram.label)}</a></li>` : "",
   ].join("");
   const facts = [v.members > 0 ? v.membersText : null, v.managed ? "Managed by the gym" : null]
     .filter(Boolean).map((f) => `<li>${esc(f)}</li>`).join("");
-  const club = v.officialClub ? `        <div class="official">
-          <p class="eyebrow">Official club</p>
-          <p><strong>${esc(v.officialClub.name)}</strong> · ${esc(v.officialClub.membersText)}</p>
-          <p>Join it from the gym's page in the app.</p>
-        </div>
+  // What comes after the gym's own words and links: the day's workout, then its club.
+  const club = shown || v.officialClub ? `${[shown, v.officialClub && officialClub(v.officialClub)].filter(Boolean).join("\n")}
 ` : "";
   const body = `      <section>
         <div class="avatar big pin" aria-hidden="true">${pinIcon}</div>
@@ -314,7 +366,7 @@ ${v.description ? `        <p class="about">${esc(v.description)}</p>\n` : ""}${
       </section>`;
   return layout({
     title: v.pageTitle, description: v.summary, path: `/g/${key}`, campaign: "link-gym", image: `/og/g/${key}.png`,
-    imageAlt: `${v.title}, on Gloaton`, body, look: "has-face", ...options,
+    imageAlt: `${v.title}, on Gloaton`, body, look: "has-face", hasBoard: Boolean(shown), moon: !v.today?.workouts?.some(drawn), ...options,
   });
 }
 
